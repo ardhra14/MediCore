@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Cookie Manipulation Lab — MediCore Security Lab{% endblock %}
+{% block public_content %}
+<div class="public-wrapper py-5">
+  <div class="card-surface mx-auto" style="max-width: 900px;">
+    <!-- Prominent, unambiguous warning banner -->
+    <div class="alert alert-danger border border-danger d-flex align-items-center gap-3 mb-4">
+      <i class="bi bi-exclamation-triangle-fill fs-1 text-danger"></i>
+      <div>
+        <div class="fw-bold text-uppercase small">INTENTIONALLY VULNERABLE LAB — NOT FOR PRODUCTION USE</div>
+        <div class="small">This route exists only for authorized security-training and penetration-testing practice.</div>
+      </div>
+    </div>
+
+    {% include "_flash.html" %}
+
+    <div class="card-header-flex mb-3">
+      <h6 class="card-header-title mb-0"><i class="bi bi-cookie text-danger"></i> Cookie-Based Authentication Lab</h6>
+      <span class="badge {{ 'bg-success text-white' if not vulnerable else 'bg-danger-subtle text-danger border border-danger-subtle' }}">
+        {{ 'Secure Mode (signed session)' if not vulnerable else 'Vulnerable Mode (client-trusted cookie)' }}
+      </span>
+    </div>
+
+    <div class="p-4">
+      <div class="alert alert-info small mb-4">
+        <strong><i class="bi bi-info-circle-fill"></i> Lab objective:</strong>
+        This exercise demonstrates what happens when an application trusts authentication and
+        authorization data supplied by the client. After logging in as a regular user, the
+        application stores username, user ID, role, and authentication status in a cookie and
+        then <strong>trusts that cookie without verifying its integrity</strong>. Editing the
+        cookie's <code>role</code> field from <code>user</code> to <code>admin</code> grants
+        unauthorized access to the simulated admin console.
+      </div>
+
+      <!-- Mode switcher -->
+      <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+        <div>
+          <span class="fw-bold small text-muted d-block">Demonstration mode</span>
+          <span class="badge {{ 'bg-success text-white' if not vulnerable else 'bg-secondary' }}">
+            {{ 'SECURE — Flask signed session' if not vulnerable else 'VULNERABLE — plaintext cookie' }}
+          </span>
+        </div>
+        <div class="d-flex gap-2">
+          {% if vulnerable %}
+            <a href="{{ url_for('cookie_manipulation.index', mode='secure') }}" class="btn btn-outline-success btn-sm">
+              <i class="bi bi-shield-check"></i> Switch to Secure Mode
+            </a>
+          {% else %}
+            <a href="{{ url_for('cookie_manipulation.index', mode='vulnerable') }}" class="btn btn-outline-danger btn-sm">
+              <i class="bi bi-bug"></i> Switch to Vulnerable Mode
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Step 1: log in -->
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="card h-100 border p-3 bg-light">
+            <h6 class="fw-bold small text-dark mb-2">Step 1 — Sign in to the lab</h6>
+            <p class="small text-muted mb-3">Use one of the dummy accounts below. Real MediCore credentials are not used.</p>
+            <form method="post" action="{{ url_for('cookie_manipulation.login', mode=mode) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="mode" value="{{ mode }}">
+              <div class="mb-2">
+                <label class="form-label small text-muted">Username</label>
+                <select class="form-select form-select-sm" name="username" required>
+                  <option value="student">student (role: user, password: student123)</option>
+                  <option value="admin">admin (role: admin, password: admin123)</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small text-muted">Password</label>
+                <input class="form-control form-control-sm" type="password" name="password" required>
+              </div>
+              <button class="btn btn-outline-primary btn-sm w-100" type="submit">
+                <i class="bi bi-box-arrow-in-right"></i> Lab Login
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Step 2: expected outcome per mode -->
+        <div class="col-md-6">
+          <div class="card h-100 border p-3 {{ 'bg-light' if vulnerable else 'bg-success-subtle' }}">
+            <h6 class="fw-bold small text-dark mb-2">
+              {{ 'What the vulnerable cookie contains' if vulnerable else 'How the secure session protects you' }}
+            </h6>
+            {% if vulnerable %}
+              <p class="small text-muted mb-3">The server issues a cookie named <code>lab_auth_cookie</code>:</p>
+              <pre class="bg-dark text-light p-2 rounded font-monospace small mb-0" style="font-size: 0.75rem;">{{ '{"username": "student", "user_id": 1, "role": "user", "authenticated": true}' | tojson }}</pre>
+              <div class="small text-danger mt-2"><i class="bi bi-exclamation-circle"></i> No signature. The client may edit <code>role</code> to <code>admin</code> and the server will accept it.</div>
+            {% else %}
+              <p class="small text-muted mb-3">Flask stores a server-trusted reference in a cryptographically <strong>signed</strong> session cookie. The role is validated server-side on every request, so modifying the cookie is detected and rejected.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Dummy accounts -->
+      <div class="card p-3 mb-4 border">
+        <h6 class="fw-bold small text-dark mb-3">Dummy lab accounts (isolated — not real MediCore accounts)</h6>
+        <table class="table table-sm table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th style="width:30%">Username</th>
+              <th style="width:20%">Password</th>
+              <th style="width:20%">Role</th>
+              <th>Purpose in this lab</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>student</code></td>
+              <td><code>student123</code></td>
+              <td><span class="badge bg-secondary">user</span></td>
+              <td>Regular user who should <strong>not</strong> reach the admin console.</td>
+            </tr>
+            <tr>
+              <td><code>admin</code></td>
+              <td><code>admin123</code></td>
+              <td><span class="badge bg-danger">admin</span></td>
+              <td>Administrator whose console the student user tries to reach by editing the cookie.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Safety guardrails -->
+      <div class="alert alert-secondary small mb-0">
+        <strong><i class="bi bi-shield-lock"></i> Lab safety guardrails:</strong>
+        Disabled by default (<code>SECURITY_LAB_ENABLED=0</code>). Localhost-only (127.0.0.1 / localhost).
+        Separate dummy accounts — zero shared state with production authentication or patient data.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

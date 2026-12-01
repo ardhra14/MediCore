@@ -908,6 +908,131 @@ class MediCoreTestCase(unittest.TestCase):
         self.assertIn("python_executable", data["server_environment"])
         self.assertIn("users", data["database_internals"]["active_tables"])
 
+    # --- Cookie Manipulation Lab Tests ---------------------------------------
+    def _lab_cookie(self, response, name="lab_auth_cookie"):
+        import http.cookies
+
+        jar = http.cookies.SimpleCookie()
+        for header in response.headers.getlist("Set-Cookie"):
+            jar.load(header)
+        return jar[name].value if name in jar else None
+
+    def test_cookie_lab_index_mounted(self):
+        resp = self.client.get("/lab/cookie-manipulation/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"INTENTIONALLY VULNERABLE LAB", resp.data)
+        self.assertIn(b"Cookie-Based Authentication Lab", resp.data)
+
+    def test_cookie_lab_vulnerable_student_login_issues_cookie(self):
+        resp = self.client.post(
+            "/lab/cookie-manipulation/login",
+            data={"username": "student", "password": "student123", "mode": "vulnerable"},
+            follow_redirects=False,
+        )
+        self.assertEqual(resp.status_code, 302)
+        cookie = self._lab_cookie(resp)
+        self.assertIsNotNone(cookie)
+        import json
+
+        payload = json.loads(cookie)
+        self.assertEqual(payload["username"], "student")
+        self.assertEqual(payload["role"], "user")
+        self.assertTrue(payload["authenticated"])
+
+    def test_cookie_lab_vulnerable_dashboard_denies_admin_for_student(self):
+        self.client.post(
+            "/lab/cookie-manipulation/login",
+            data={"username": "student", "password": "student123", "mode": "vulnerable"},
+            follow_redirects=False,
+        )
+        resp = self.client.get("/lab/cookie-manipulation/dashboard?mode=vulnerable")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"Access DENIED", resp.data)
+        self.assertIn(b"user", resp.data)
+
+    def test_cookie_lab_vulnerable_role_tampering_grants_admin(self):
+        # Sign in as student (role=user), then tamper the cookie to role=admin.
+        self.client.post(
+            "/lab/cookie-manipulation/login",
+            data={"username": "student", "password": "student123", "mode": "vulnerable"},
+            follow_redirects=False,
+        )
+        import json
+
+        tampered = json.dumps(
+            {"username": "student", "user_id": 1, "role": "admin", "authenticated": True}
+        )
+        self.client.set_cookie("lab_auth_cookie", tampered)
+
+        resp = self.client.get("/lab/cookie-manipulation/dashboard?mode=vulnerable")
+        self.assertIn(b"Access GRANTED", resp.data)
+
+        admin = self.client.get("/lab/cookie-manipulation/admin?mode=vulnerable")
+        self.assertEqual(admin.status_code, 200)
+        self.assertIn(b"SIMULATED ADMIN ACCESS GRANTED", admin.data)
+
+    def test_cookie_lab_vulnerable_logout_clears_cookie(self):
+        self.client.post(
+            "/lab/cookie-manipulation/login",
+            data={"username": "student", "password": "student123", "mode": "vulnerable"},
+            follow_redirects=False,
+        )
+        resp = self.client.get("/lab/cookie-manipulation/logout?mode=vulnerable")
+        self.assertEqual(resp.status_code, 302)
+        set_cookie = resp.headers.get("Set-Cookie", "")
+        self.assertIn("lab_auth_cookie=", set_cookie)
+        self.assertIn("Max-Age=0", set_cookie)
+        self.client.set_cookie("lab_auth_cookie", "")
+        resp = self.client.get("/lab/cookie-manipulation/admin?mode=vulnerable", follow_redirects=False)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("login", resp.location or "")
+
+    def test_cookie_lab_secure_mode_uses_signed_session(self):
+        resp = self.client.post(
+            "/lab/cookie-manipulation/login",
+            data={"username": "student", "password": "student123", "mode": "secure"},
+            follow_redirects=False,
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("session=", resp.headers.get("Set-Cookie", ""))
+
+        dashboard = self.client.get("/lab/cookie-manipulation/dashboard?mode=secure")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn(b"Access DENIED", dashboard.data)
+
+        admin = self.client.get("/lab/cookie-manipulation/admin?mode=secure", follow_redirects=False)
+        self.assertEqual(admin.status_code, 302)
+        self.assertIn("dashboard", admin.location or "")
+
+    def test_cookie_lab_secure_mode_rejects_tampered_session(self):
+        self.client.set_cookie("session", "forged.tampered.value")
+        resp = self.client.get("/lab/cookie-manipulation/dashboard?mode=secure")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"Not Authenticated", resp.data)
+
+    def test_cookie_lab_secure_admin_can_access_admin(self):
+        self.client.post(
+            "/lab/cookie-manipulation/login",
+            data={"username": "admin", "password": "admin123", "mode": "secure"},
+            follow_redirects=False,
+        )
+        resp = self.client.get("/lab/cookie-manipulation/admin?mode=secure")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"SIMULATED ADMIN ACCESS GRANTED", resp.data)
+
+    def test_normal_medi_core_login_unaffected(self):
+        # The real production login route must remain untouched by the lab.
+        resp = self.client.get("/login")
+        self.assertEqual(resp.status_code, 200)
+        # Lab cookie routes do not leak into production auth.
+        self.client.post(
+            "/lab/cookie-manipulation/login",
+            data={"username": "student", "password": "student123", "mode": "vulnerable"},
+            follow_redirects=False,
+        )
+        resp = self.client.get("/login")
+        self.assertEqual(resp.status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -48,7 +48,7 @@ The platform provides role-segregated portals for:
 3. **Front Desk &amp; Receptionists**: Patient intake, appointment booking, rescheduling, and billing invoicing.
 4. **Patients**: Self-service appointment booking, upcoming visit tracking, and confidential access to personal medical records.
 
-In addition to hardened production authentication, MediCore includes an **isolated cybersecurity lab** containing two intentionally vulnerable authentication mechanisms for authorized penetration testing, vulnerability assessment, and educational training.
+In addition to hardened production authentication, MediCore includes an **isolated cybersecurity lab** containing several intentionally vulnerable authentication and authorization mechanisms for authorized penetration testing, vulnerability assessment, and educational training.
 
 ---
 
@@ -171,7 +171,7 @@ The application automatically attaches defense-in-depth HTTP security headers to
 
 ## Isolated Security Lab (Educational Penetration Testing)
 
-MediCore houses six intentionally vulnerable security lab exercises located in `security_lab/`. These exist exclusively for security researchers, students, and penetration testers to understand real-world authentication and application flaws.
+MediCore houses seven intentionally vulnerable security lab exercises located in `security_lab/`. These exist exclusively for security researchers, students, and penetration testers to understand real-world authentication and application flaws.
 
 ### Lab Safety Guardrails
 - **Disabled by default**: `SECURITY_LAB_ENABLED=0` in `config.py` and `.env`.
@@ -209,6 +209,11 @@ MediCore houses six intentionally vulnerable security lab exercises located in `
 - **Flaw**: Exposed diagnostic endpoint exposes absolute server filesystem paths, Python interpreter paths, session configuration attributes, database schemas, and framework routing maps.
 - **Remediation**: Disable diagnostic endpoints in production, restrict administrative telemetry behind internal network boundaries, and ensure error handlers mask technical traces.
 
+### Vulnerability 7: Cookie Manipulation & Role Escalation (CWE-345, CWE-287)
+- **Endpoint**: `/lab/cookie-manipulation/` (`/login`, `/dashboard`, `/admin`, `/logout`)
+- **Flaw**: Authentication and authorization are carried in an unsigned, client-controlled JSON cookie (`username`, `user_id`, `role`, `authenticated`). The server trusts the cookie without verifying its integrity, so editing `role` from `user` to `admin` grants access to the simulated admin console (`/lab/cookie-manipulation/admin`). A secure comparison mode using Flask's signed session is also demonstrated.
+- **Remediation**: Never trust client-supplied authorization data. Use server-side sessions with cryptographically signed cookies, validate roles against a server-side data store, reject tampered cookies, and invalidate sessions on logout.
+
 For complete reproduction walkthroughs, refer to [`docs/security_testing.md`](docs/security_testing.md).
 
 ---
@@ -224,7 +229,7 @@ For complete reproduction walkthroughs, refer to [`docs/security_testing.md`](do
 | **Backend** | Python 3.9+, Flask 3.0+ | Modular Flask Blueprint architecture |
 | **Security** | Werkzeug 3.0+ | PBKDF2-HMAC-SHA256 password hashing, CSPRNG tokens, rate limiting |
 | **Database** | SQLite 3 | 10 relational tables with cascading foreign keys (`PRAGMA foreign_keys = ON`) |
-| **Testing** | Python `unittest` &amp; `pytest` | 25 automated tests covering auth, email OTP verification, 2FA, RBAC, CRUD, and lab flows |
+| **Testing** | Python `unittest` &amp; `pytest` | 34 automated tests covering auth, email OTP verification, 2FA, RBAC, CRUD, and all seven lab flows |
 
 ---
 
@@ -306,20 +311,21 @@ All pre-seeded test accounts use the password: **`Passw0rd!`**
 
 ## Running Automated Tests
 
-MediCore includes an automated 25-point unit test suite verifying:
+MediCore includes an automated 34-point unit test suite verifying:
 - Public pages and interactive contact forms
 - User registration with email OTP verification, resend, login, rate-limiting, and logout
 - Functional OTP-based two-factor authentication (2FA) and 2FA rate limiting
 - Secure cryptographic password reset flow
 - Full CRUD operations for Patients, Doctors, Appointments, Medical Records, Departments, and Staff
 - Role-based access control restrictions (patient and doctor role barriers)
-- All six intentionally vulnerable security lab mechanisms and exploit verifications:
+- All seven intentionally vulnerable security lab mechanisms and exploit verifications:
   1. Predictable password recovery (CWE-640)
   2. Sequential session IDs (CWE-384)
   3. Two-factor authentication bypass (CWE-304/CWE-287)
   4. Missing rate limiting & IP header spoofing (CWE-307)
   5. JWT privilege escalation via alg: none (CWE-347/CWE-345)
   6. Technical diagnostic information disclosure (CWE-200/CWE-209)
+  7. Unsigned client cookie role escalation (CWE-345/CWE-287)
 
 Run the test suite with standard library `unittest`:
 ```bash
@@ -374,7 +380,12 @@ MediCore/
 │   └── security_testing.md         # Vulnerability reproduction guide & remediation
 ├── security_lab/                   # Isolated educational penetration-testing modules
 │   ├── broken_password_recovery/   # CWE-640 / CWE-330 predictable reset token lab
-│   └── insecure_session_management/# CWE-384 / CWE-330 guessable sequential session lab
+│   ├── cookie_manipulation/        # CWE-345 / CWE-287 unsigned client cookie role escalation lab
+│   ├── information_disclosure/     # CWE-200 / CWE-209 technical info disclosure lab
+│   ├── insecure_session_management/# CWE-384 / CWE-330 guessable sequential session lab
+│   ├── jwt_vulnerabilities/        # CWE-347 / CWE-345 JWT alg:none privilege escalation lab
+│   ├── rate_limit_bypass/          # CWE-307 missing rate limiting & header bypass lab
+│   └── vulnerable_2fa/             # CWE-304 / CWE-287 two-factor authentication bypass lab
 ├── tests/
 │   └── test_basic.py               # Comprehensive 19-point test suite
 ├── .env.example                    # Environment variable template

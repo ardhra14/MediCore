@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Lab Dashboard — Cookie Manipulation{% endblock %}
+{% block public_content %}
+<div class="public-wrapper py-5">
+  <div class="card-surface mx-auto" style="max-width: 940px;">
+    <div class="alert alert-danger border border-danger d-flex align-items-center gap-3 mb-4">
+      <i class="bi bi-exclamation-triangle-fill fs-1 text-danger"></i>
+      <div>
+        <div class="fw-bold text-uppercase small">INTENTIONALLY VULNERABLE LAB — NOT FOR PRODUCTION USE</div>
+        <div class="small">Isolated security-training environment. Real MediCore accounts are not used.</div>
+      </div>
+    </div>
+
+    <div class="card-header-flex mb-3 d-flex justify-content-between align-items-center">
+      <div>
+        <h6 class="card-header-title mb-0"><i class="bi bi-speedometer2 text-danger"></i> Lab Dashboard</h6>
+        <div class="small text-muted">{{ 'Secure mode — server-trusted signed session' if not vulnerable else 'Vulnerable mode — client-trusted unsigned cookie' }}</div>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('cookie_manipulation.admin', mode=mode) }}" class="btn btn-{{ 'btn-success' if can_access_admin else 'btn-outline-secondary' }} btn-sm px-3">
+          <i class="bi bi-shield-lock"></i> Simulated Admin Console
+        </a>
+        <a href="{{ url_for('cookie_manipulation.index', mode=mode) }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-house"></i> Lab Overview
+        </a>
+      </div>
+    </div>
+
+    <div class="p-4">
+      {% include "_flash.html" %}
+
+      <!-- Authentication status summary -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <div class="card p-3 border {{ 'border-success' if authenticated else 'border-danger' }}">
+            <h6 class="fw-bold small text-dark mb-2">Authentication Status</h6>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge {{ 'bg-success' if authenticated else 'bg-danger' }}">
+                {{ 'Authenticated' if authenticated else 'Not Authenticated' }}
+              </span>
+            </div>
+            <div class="small text-muted">Source: {{ source }}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card p-3 border">
+            <h6 class="fw-bold small text-dark mb-2">Current Username</h6>
+            <div class="fw-semibold">{{ username or '—' }}</div>
+            <div class="small text-muted">User ID: {{ user_id or '—' }}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card p-3 border">
+            <h6 class="fw-bold small text-dark mb-2">Current Role</h6>
+            <div class="fw-semibold">
+              <span class="badge {{ 'bg-danger' if role == 'admin' else ('bg-secondary' if role else 'bg-light text-dark') }}">
+                {{ role or '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Authorization decision -->
+      <div class="card p-3 mb-4 {{ 'border-success bg-success-subtle' if can_access_admin else 'border-danger bg-danger-subtle' }}">
+        <h6 class="fw-bold small text-dark mb-2 d-flex align-items-center gap-2">
+          <i class="bi bi-shield-{{ 'check' if can_access_admin else 'exclamation' }}"></i>
+          Authorization Decision: Simulated Admin Page
+        </h6>
+        {% if can_access_admin %}
+        <div class="alert alert-success small mb-0 d-flex align-items-center gap-2">
+          <i class="bi bi-unlock-fill text-success"></i>
+          <strong>Access GRANTED.</strong> The application decided you may enter the admin console because
+          your role is <code>admin</code>.
+        </div>
+        {% else %}
+        <div class="alert alert-danger small mb-0 d-flex align-items-center gap-2">
+          <i class="bi bi-shield-lock-fill text-danger"></i>
+          <strong>Access DENIED (HTTP 403).</strong> Your role is <code>{{ role or 'none' }}</code>, not <code>admin</code>,
+          so the simulated admin console is blocked.
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Cookie information -->
+      <div class="card p-3 mb-4 border">
+        <h6 class="fw-bold small text-dark mb-2 d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-cookie text-teal"></i> Cookie Information</span>
+          {% if authenticated and not vulnerable %}
+          <a href="{{ url_for('cookie_manipulation.logout', mode=mode) }}" class="small text-danger text-decoration-none">Invalidate Session</a>
+          {% endif %}
+        </h6>
+        {% if vulnerable %}
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Raw cookie value (<code>lab_auth_cookie</code>):</label>
+          <textarea class="form-control form-control-sm font-monospace text-xs" rows="2" readonly>{{ cookie_raw or '(none — please log in)' }}</textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-muted mb-1">Decoded JSON payload (trusted without verification):</label>
+          <pre class="bg-dark text-light p-2 rounded font-monospace small mb-0" style="font-size: 0.75rem;">{{ cookie_decoded | tojson(indent=2) if cookie_decoded else '(none — please log in)' }}</pre>
+          <div class="small text-danger mt-2"><i class="bi bi-exclamation-circle"></i>
+            This blob is accepted exactly as the client sends it. There is no signature or integrity check —
+            that is the vulnerability being demonstrated.</div>
+        </div>
+        {% else %}
+        <div class="alert alert-info small mb-0">
+          <strong>Secure mode:</strong> the session cookie is cryptographically signed by Flask. Its value is not
+          shown here because it must not be readable or editable by the client. The role is validated against
+          the server-side dummy account store on every request, so editing the cookie is detected and the
+          session is rejected.
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Cookie editor — vulnerable mode only, to reproduce the exploit without DevTools -->
+      {% if vulnerable %}
+      <div class="card p-3 mb-4 border border-danger">
+        <h6 class="fw-bold small text-dark mb-3 d-flex align-items-center gap-2">
+          <i class="bi bi-pencil-square text-danger"></i>
+          Reproduce the exploit: edit and re-issue the cookie
+        </h6>
+        <p class="small text-muted mb-3">
+          In vulnerable mode the server trusts whatever cookie the browser sends. Use the form below to
+          change <strong>role</strong> from <code>user</code> to <code>admin</code> — the same change an
+          attacker would make with Browser DevTools (Application → Cookies) or Burp Suite. Then refresh
+          the dashboard and open the Simulated Admin Console.
+        </p>
+        <form method="post" action="{{ url_for('cookie_manipulation.cookie_edit', mode=mode) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="mode" value="{{ mode }}">
+          <input type="hidden" name="username" value="{{ username or 'student' }}">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small text-muted">Username</label>
+              <input class="form-control form-control-sm" type="text" name="username" value="{{ username or 'student' }}" readonly>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small text-muted">User ID</label>
+              <input class="form-control form-control-sm" type="number" name="user_id" value="{{ user_id or 1 }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small text-muted">Role</label>
+              <select class="form-select form-select-sm" name="role">
+                <option value="user" {{ 'selected' if role == 'user' else '' }}>user</option>
+                <option value="admin" {{ 'selected' if role == 'admin' else '' }}>admin</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small text-muted">Authenticated</label>
+              <select class="form-select form-select-sm" name="authenticated">
+                <option value="true" {{ 'selected' if authenticated else '' }}>true</option>
+                <option value="false">{{ 'selected' if not authenticated else '' }}>false</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-danger btn-sm mt-3" type="submit">
+            <i class="bi bi-lightning-charge-fill"></i> Re-issue Vulnerable Cookie
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+      <!-- What to do next -->
+      <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+        <span class="small text-muted">Target endpoint: <code>/lab/cookie-manipulation/admin</code></span>
+        {% if can_access_admin %}
+        {% else %}
+        <a href="{{ url_for('cookie_manipulation.login', mode=mode) }}" class="btn btn-outline-primary btn-sm">Log in as admin instead</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

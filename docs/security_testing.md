@@ -175,6 +175,49 @@ Disable diagnostic endpoints in production, restrict administrative telemetry be
 
 ---
 
+## Vulnerability 7 — Cookie Manipulation & Role Escalation (CWE-345, CWE-287)
+
+**Location:** `security_lab/cookie_manipulation/` (`/lab/cookie-manipulation/`)
+
+### What's broken
+The lab issues a cookie named `lab_auth_cookie` whose value is a plaintext, **unsigned** JSON blob:
+
+```json
+{"username": "student", "user_id": 1, "role": "user", "authenticated": true}
+```
+
+The application trusts this blob for both authentication and authorization: it reads `role` straight from the cookie and lets the user into the simulated admin console at `/lab/cookie-manipulation/admin` whenever `role == "admin"`. Because there is no signature, HMAC, or server-side check, a regular user can edit the cookie's `role` field from `user` to `admin` and escalate privileges.
+
+A parallel **secure mode** (`?mode=secure`) demonstrates the correct approach: Flask's cryptographically signed session carries only a server-trusted reference, the role is validated server-side on every request, and tampered cookies are rejected.
+
+### Reproduction steps (Browser Developer Tools)
+
+**Vulnerable mode — privilege escalation via cookie editing**
+1. Enable the lab (`SECURITY_LAB_ENABLED=1`) and open `http://127.0.0.1:5000/lab/cookie-manipulation/`.
+2. Select **Vulnerable Mode** and sign in as `student` / `student123`.
+3. On the dashboard, observe: Role = `user`, Authorization = Access DENIED. Note the `lab_auth_cookie` value shown under Cookie Information.
+4. Open Browser DevTools → Application → Cookies → `http://127.0.0.1:5000`. Edit `lab_auth_cookie`, changing `"role": "user"` to `"role": "admin"`.
+5. Refresh the dashboard. Observe: Role = `admin`, Authorization = Access GRANTED.
+6. Click **Simulated Admin Console** — you now reach `/lab/cookie-manipulation/admin` as an escalated "admin".
+7. Click **Invalidate & Logout** to clear the cookie.
+
+**Vulnerable mode — via Burp Suite**
+1. Turn on Burp Suite's intercept and configure your browser to proxy through `127.0.0.1:8080`.
+2. Sign in as `student` and let the login response pass through.
+3. In Burp (or the browser cookie editor), modify `lab_auth_cookie` to set `"role": "admin"`.
+4. Forward the request and refresh the dashboard/admin page — access is granted without the server ever verifying the cookie.
+
+**Secure mode — tampering is rejected**
+1. Switch the lab to **Secure Mode** and sign in as `student` / `student123`.
+2. The dashboard shows Authorization = Access DENIED and the admin console is blocked.
+3. Attempt to tamper with the signed `session` cookie (e.g. via DevTools or Burp). Flask rejects the invalid signature, and the dashboard reports "Not Authenticated".
+4. Sign in as `admin` / `admin123` — the admin console is reachable because the role is validated server-side.
+
+### Recommended fix
+Never trust client-supplied authorization data. Store authorization state server-side, use cryptographically signed cookies (Flask sessions), verify roles against a server-side data store on every request, reject tampered cookies, and invalidate sessions on logout.
+
+---
+
 ## Disabling the lab
 
 Set `SECURITY_LAB_ENABLED=0` (the default) in `.env` or the environment to prevent all vulnerable blueprints from being registered at all — `create_app()` skips importing and mounting them entirely in that case.

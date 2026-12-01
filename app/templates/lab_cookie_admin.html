@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Simulated Admin Console — Cookie Lab{% endblock %}
+{% block public_content %}
+<div class="public-wrapper py-5">
+  <div class="card-surface mx-auto" style="max-width: 860px;">
+    <div class="alert alert-danger border border-danger d-flex align-items-center gap-3 mb-4">
+      <i class="bi bi-exclamation-triangle-fill fs-1 text-danger"></i>
+      <div>
+        <div class="fw-bold text-uppercase small">INTENTIONALLY VULNERABLE LAB — NOT FOR PRODUCTION USE</div>
+        <div class="small">Isolated security-training environment. Real MediCore accounts are not used.</div>
+      </div>
+    </div>
+
+    <div class="card-header-flex mb-3 d-flex justify-content-between align-items-center">
+      <div>
+        <h6 class="card-header-title mb-0"><i class="bi bi-shield-lock {{ 'text-success' if ctx.authenticated and ctx.can_access_admin else 'text-danger' }}"></i> Simulated Admin Console</h6>
+        <div class="small text-muted">{{ 'Secure mode — server-trusted signed session' if not vulnerable else 'Vulnerable mode — client-trusted unsigned cookie' }}</div>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('cookie_manipulation.dashboard', mode=mode) }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left"></i> Return to Dashboard
+        </a>
+        <a href="{{ url_for('cookie_manipulation.logout', mode=mode) }}" class="btn btn-danger btn-sm">
+          <i class="bi bi-box-arrow-left"></i> Invalidate &amp; Logout
+        </a>
+      </div>
+    </div>
+
+    <div class="p-4">
+      {% include "_flash.html" %}
+
+      {% if not (ctx.authenticated and ctx.can_access_admin) %}
+      <div class="alert alert-warning small mb-4">
+        <strong>Access not granted.</strong> Sign in and ensure your role is <code>admin</code> before entering this console.
+      </div>
+      {% else %}
+      <div class="alert alert-success d-flex align-items-center gap-3 mb-4">
+        <i class="bi bi-unlock-fill fs-2 text-success"></i>
+        <div>
+          <div class="fw-bold">SIMULATED ADMIN ACCESS GRANTED</div>
+          <div class="small">The authorization decision was based on the role field supplied by the client (vulnerable mode) —
+          or verified server-side (secure mode).</div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="card p-3 border">
+            <h6 class="fw-bold small text-dark mb-2">Authenticated Principal</h6>
+            <div class="row g-2 small">
+              <div class="col-sm-6"><strong>Username:</strong> {{ ctx.username }}</div>
+              <div class="col-sm-6"><strong>Role:</strong> <span class="badge bg-danger">{{ ctx.role }}</span></div>
+              <div class="col-sm-6"><strong>User ID:</strong> {{ ctx.user_id }}</div>
+              <div class="col-sm-6"><strong>Source:</strong> <span class="badge bg-info text-dark">{{ ctx.source }}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card p-3 bg-light border">
+            <h6 class="fw-bold small text-dark mb-2">Why this page is reachable</h6>
+            <ul class="small list-unstyled mb-0">
+              {% if vulnerable %}
+              <li><i class="bi bi-exclamation-circle text-danger me-2"></i> The server trusted the unsigned cookie's <code>role: "admin"</code> field without checking its integrity.</li>
+              <li><i class="bi bi-exclamation-circle text-danger me-2"></i> No signature/HMAC was verified, so a client-edited cookie is accepted as genuine.</li>
+              {% else %}
+              <li><i class="bi bi-check-circle text-success me-2"></i> Flask cryptographically verified the signed session cookie before accepting it.</li>
+              <li><i class="bi bi-check-circle text-success me-2"></i> The role was confirmed against the server-side dummy account store, not the client.</li>
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-3 border mb-4">
+        <h6 class="fw-bold small text-dark mb-2"><i class="bi bi-building text-teal"></i> Simulated Administrative Data (dummy only)</h6>
+        <p class="small text-muted mb-2">This is placeholder data used only for the training exercise. No real patient records, billing data, or production functions are exposed from this lab.</p>
+        <ul class="small list-unstyled mb-0">
+          {% for notice in admin_data.notices %}
+          <li>{{ notice }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% if vulnerable %}
+      <div class="alert alert-info small mb-0">
+        <strong>To demonstrate the flaw:</strong> return to the dashboard, use the cookie editor to change your
+        role back to <code>user</code>, re-issue the cookie, then refresh this page — access will be denied again.
+        This shows that authorization follows whatever the client claims in the cookie.
+      </div>
+      {% else %}
+      <div class="alert alert-success small mb-0">
+        <strong>Secure behavior:</strong> in secure mode there is no client-controlled role field to edit.
+        Attempting to tamper with the signed session cookie causes Flask to reject it, and the session is
+        invalidated on logout.
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

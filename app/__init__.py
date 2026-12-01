@@ -44,6 +44,7 @@ def create_app(config_object=Config):
         from security_lab.rate_limit_bypass.routes import vuln_rate_limit_bp
         from security_lab.jwt_vulnerabilities.routes import vuln_jwt_bp
         from security_lab.information_disclosure.routes import vuln_info_bp
+        from security_lab.cookie_manipulation.routes import cookie_manipulation_bp
 
         app.register_blueprint(vuln_recovery_bp)
         app.register_blueprint(vuln_session_bp)
@@ -51,6 +52,7 @@ def create_app(config_object=Config):
         app.register_blueprint(vuln_rate_limit_bp)
         app.register_blueprint(vuln_jwt_bp)
         app.register_blueprint(vuln_info_bp)
+        app.register_blueprint(cookie_manipulation_bp)
 
     @app.after_request
     def set_security_headers(response):
