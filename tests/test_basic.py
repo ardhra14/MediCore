@@ -124,8 +124,35 @@ class MediCoreTestCase(unittest.TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"Account created", resp.data)
+        self.assertIn(b"Verify Your Email", resp.data)
 
-        # Login with newly registered patient
+        # Login is blocked until the email verification OTP is confirmed
+        resp = self.client.post(
+            "/login",
+            data={"email": "amina.shereen@medicore.test", "password": "Passw0rd!"},
+            follow_redirects=True,
+        )
+        self.assertIn(b"awaiting email verification", resp.data)
+
+        # Fetch the OTP issued during registration and verify it
+        with self.app.app_context():
+            from app.models.db import get_db
+            db = get_db()
+            otp_row = db.execute(
+                "SELECT otp_code FROM otp_codes WHERE used = 0 ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            self.assertIsNotNone(otp_row)
+            registration_otp = otp_row["otp_code"]
+
+        resp = self.client.post(
+            "/verify-registration",
+            data={"otp_code": registration_otp},
+            follow_redirects=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"Email verified", resp.data)
+
+        # Login with newly registered (now active) patient
         resp = self.client.post(
             "/login",
             data={"email": "amina.shereen@medicore.test", "password": "Passw0rd!"},
@@ -680,6 +707,87 @@ class MediCoreTestCase(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"Overview", resp.data)
         self.assertIn(b"Welcome back, Ardhra", resp.data)
+
+    def test_registration_otp_verification_and_resend(self):
+        email = "neha.mathew@medicore.test"
+
+        # Register -> inactive account, challenge page shown
+        resp = self.client.post(
+            "/register",
+            data={
+                "full_name": "Neha Mathew",
+                "email": email,
+                "password": "Passw0rd!",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/verify-registration", resp.headers.get("Location", ""))
+
+        with self.app.app_context():
+            from app.models.db import get_db
+            db = get_db()
+            user_row = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+            self.assertIsNotNone(user_row)
+            self.assertEqual(user_row["is_active"], 0)
+            first_otp = db.execute(
+                "SELECT otp_code FROM otp_codes WHERE user_id = ? AND used = 0 ORDER BY id DESC LIMIT 1",
+                (user_row["id"],),
+            ).fetchone()["otp_code"]
+            self.assertRegex(first_otp, r"^[0-9]{6}$")
+
+        # Invalid code rejected; account remains inactive
+        resp = self.client.post(
+            "/verify-registration", data={"otp_code": "000000"}, follow_redirects=True
+        )
+        self.assertIn(b"Invalid or expired verification code", resp.data)
+        with self.app.app_context():
+            from app.models.db import get_db
+            db = get_db()
+            self.assertEqual(
+                db.execute("SELECT is_active FROM users WHERE email = ?", (email,)).fetchone()["is_active"],
+                0,
+            )
+
+        # Resending generates a new code and invalidates the previous one
+        resp = self.client.post(
+            "/resend-verification", data={"email": email}, follow_redirects=True
+        )
+        self.assertIn(b"new verification code", resp.data)
+        with self.app.app_context():
+            from app.models.db import get_db
+            db = get_db()
+            new_otp = db.execute(
+                "SELECT otp_code FROM otp_codes WHERE user_id = ? AND used = 0 ORDER BY id DESC LIMIT 1",
+                (user_row["id"],),
+            ).fetchone()["otp_code"]
+
+        resp = self.client.post(
+            "/verify-registration", data={"otp_code": first_otp}, follow_redirects=True
+        )
+        self.assertIn(b"Invalid or expired verification code", resp.data)
+
+        # The newly issued code activates the account and is single-use
+        resp = self.client.post(
+            "/verify-registration", data={"otp_code": new_otp}, follow_redirects=True
+        )
+        self.assertIn(b"Email verified", resp.data)
+        with self.app.app_context():
+            from app.models.db import get_db
+            db = get_db()
+            active = db.execute("SELECT is_active FROM users WHERE email = ?", (email,)).fetchone()["is_active"]
+            self.assertEqual(active, 1)
+            remaining = db.execute(
+                "SELECT COUNT(*) AS c FROM otp_codes WHERE user_id = ? AND used = 0",
+                (user_row["id"],),
+            ).fetchone()["c"]
+            self.assertEqual(remaining, 0)
+
+        # Login now succeeds
+        resp = self.client.post(
+            "/login", data={"email": email, "password": "Passw0rd!"}, follow_redirects=True
+        )
+        self.assertIn(b"Overview", resp.data)
 
     # --- Vulnerable 2FA Security Lab Tests -----------------------------------
     def test_vulnerable_2fa_lab_bypasses(self):

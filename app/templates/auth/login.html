@@ -42,6 +42,11 @@
       <span>Need an account?</span>
       <a href="{{ url_for('auth.register') }}" class="fw-medium text-teal">Register as Patient</a>
     </div>
+    <div class="text-center text-muted small mt-2">
+      <a href="{{ url_for('auth.resend_verification') }}" class="text-secondary text-decoration-none">
+        Verify or resend your registration code
+      </a>
+    </div>
   </div>
 </div>
 {% endblock %}

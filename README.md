@@ -144,15 +144,23 @@ MediCore enforces strict server-side authorization checks on every endpoint usin
 - After **5 consecutive failed attempts**, login requests for that key are locked out for **15 minutes**.
 - Rate limiting is enforced server-side in memory and cannot be bypassed by clearing cookies or opening private browsing windows.
 
-### 4. Cross-Site Request Forgery (CSRF) Protection
+### 4. Email Verification &amp; OTP Challenges
+- New patient registrations create an inactive account until a 6-digit one-time code is verified at `/verify-registration`.
+- OTPs are generated with `secrets.randbelow`, stored in the `otp_codes` table, expire after 5 minutes, are single-use, and are invalidated whenever a new code is issued.
+- Registration OTP verification is rate limited (5 failed attempts per email/IP locks the challenge for 15 minutes); resend requests are rate limited as well.
+- Accounts created inactive cannot sign in; the sign-in page links to `/resend-verification` for resuming an unfinished registration.
+- Verified users may additionally enable optional login 2FA from **Settings → Two-Factor Authentication**.
+- Because no mail provider is configured in this demo, codes are displayed on screen instead of being emailed.
+
+### 5. Cross-Site Request Forgery (CSRF) Protection
 - State-changing `POST` requests require a valid cryptographic CSRF token generated via `Flask-WTF`.
 - CSRF tokens are injected automatically into forms and validated on submission.
 
-### 5. Injection Prevention &amp; Output Encoding
+### 6. Injection Prevention &amp; Output Encoding
 - **SQL Injection**: All database operations use SQLite parameterized queries (`?` placeholders) through Python's `sqlite3` cursor. No user input is directly concatenated into SQL.
 - **Cross-Site Scripting (XSS)**: Jinja2 autoescaping is active across all templates.
 
-### 6. Security Headers
+### 7. Security Headers
 The application automatically attaches defense-in-depth HTTP security headers to every response:
 - `X-Frame-Options: SAMEORIGIN` (prevents clickjacking)
 - `X-Content-Type-Options: nosniff` (prevents MIME type sniffing)
@@ -216,7 +224,7 @@ For complete reproduction walkthroughs, refer to [`docs/security_testing.md`](do
 | **Backend** | Python 3.9+, Flask 3.0+ | Modular Flask Blueprint architecture |
 | **Security** | Werkzeug 3.0+ | PBKDF2-HMAC-SHA256 password hashing, CSPRNG tokens, rate limiting |
 | **Database** | SQLite 3 | 10 relational tables with cascading foreign keys (`PRAGMA foreign_keys = ON`) |
-| **Testing** | Python `unittest` &amp; `pytest` | 24 automated tests covering auth, 2FA, RBAC, CRUD, and lab flows |
+| **Testing** | Python `unittest` &amp; `pytest` | 25 automated tests covering auth, email OTP verification, 2FA, RBAC, CRUD, and lab flows |
 
 ---
 
@@ -298,9 +306,9 @@ All pre-seeded test accounts use the password: **`Passw0rd!`**
 
 ## Running Automated Tests
 
-MediCore includes an automated 24-point unit test suite verifying:
+MediCore includes an automated 25-point unit test suite verifying:
 - Public pages and interactive contact forms
-- User registration, login, rate-limiting, and logout
+- User registration with email OTP verification, resend, login, rate-limiting, and logout
 - Functional OTP-based two-factor authentication (2FA) and 2FA rate limiting
 - Secure cryptographic password reset flow
 - Full CRUD operations for Patients, Doctors, Appointments, Medical Records, Departments, and Staff

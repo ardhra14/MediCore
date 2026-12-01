@@ -2,9 +2,10 @@
 SECURE authentication routes.
 
 This is the production-grade auth path for MediCore: salted password
-hashing (Werkzeug/PBKDF2), CSPRNG session tokens stored server-side, and
-a password reset flow that emails a random, single-use, short-lived,
-hashed token.
+hashing (Werkzeug/PBKDF2), CSPRNG session tokens stored server-side,
+single-use expiring OTPs for registration email verification and optional
+login 2FA, and a password reset flow that emails a random, single-use,
+short-lived, hashed token.
 
 Contrast this file with security_lab/broken_password_recovery/routes.py
 and security_lab/insecure_session_management/routes.py, which exist
@@ -16,6 +17,8 @@ import logging
 import secrets
 import time
 from collections import defaultdict
+from datetime import datetime, timedelta
+from urllib.parse import urlparse
 
 logger = logging.getLogger("medicore.auth")
 
@@ -46,15 +49,31 @@ def _record_failure(key):
 
 def _reset(key):
     _LOGIN_ATTEMPTS.pop(key, None)
-from datetime import datetime, timedelta
-from urllib.parse import urlparse
+
+
+_OTP_LIFETIME = timedelta(minutes=5)
+
+
+def _issue_otp(user_id):
+    """Issue a fresh 6-digit OTP, invalidating any outstanding codes first."""
+    otp_code = f"{secrets.randbelow(900000) + 100000:06d}"
+    expires_at = (datetime.utcnow() + _OTP_LIFETIME).isoformat()
+    db = get_db()
+    db.execute("UPDATE otp_codes SET used = 1 WHERE user_id = ? AND used = 0", (user_id,))
+    db.execute(
+        "INSERT INTO otp_codes (user_id, otp_code, expires_at) VALUES (?, ?, ?)",
+        (user_id, otp_code, expires_at),
+    )
+    db.commit()
+    return otp_code
+
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, make_response, current_app
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.models.db import get_db
-from app.models.user import get_user_by_email, create_user, update_password
+from app.models.user import get_user_by_email, create_user, update_password, activate_user
 from app.auth.utils import (
     create_session,
     revoke_session,
@@ -107,7 +126,12 @@ def login():
         if user and check_password_hash(user["password_hash"], password):
             if not user["is_active"]:
                 logger.warning(f"Inactive account login attempt for email '{email}' from IP '{ip}'.")
-                flash("This account is inactive. Contact an administrator.", "danger")
+                flash(
+                    "This account is awaiting email verification. "
+                    f'<a href="{url_for("auth.resend_verification")}" class="alert-link">Request a new verification code</a> '
+                    "or contact an administrator.",
+                    "danger",
+                )
                 resp = make_response(render_template("auth/login.html"))
                 if prev_token:
                     resp.delete_cookie(SESSION_COOKIE_NAME)
@@ -120,14 +144,7 @@ def login():
             has_2fa = bool(user["two_factor_enabled"]) if "two_factor_enabled" in user_keys else False
 
             if has_2fa:
-                otp_code = f"{secrets.randbelow(900000) + 100000:06d}"
-                expires_at = (datetime.utcnow() + timedelta(minutes=5)).isoformat()
-                db = get_db()
-                db.execute(
-                    "INSERT INTO otp_codes (user_id, otp_code, expires_at) VALUES (?, ?, ?)",
-                    (user["id"], otp_code, expires_at),
-                )
-                db.commit()
+                otp_code = _issue_otp(user["id"])
 
                 from flask import session as flask_session
                 flask_session["pending_2fa_user_id"] = user["id"]
@@ -229,6 +246,113 @@ def verify_2fa():
     return render_template("auth/verify_2fa.html", email=user["email"])
 
 
+# ---------------------------------------------------------------------------
+# Registration email verification.
+#
+#  * new accounts are created inactive (is_active = 0)
+#  * a CSPRNG 6-digit OTP is stored in the otp_codes table, expires in 5
+#    minutes and is single-use; requesting a new code invalidates the old one
+#  * verification is rate limited and bound to the Flask session of the
+#    browser that completed registration
+#  * without a mail provider the code is shown in the UI (demo mode only)
+# ---------------------------------------------------------------------------
+
+@auth_bp.route("/verify-registration", methods=["GET", "POST"])
+def verify_registration():
+    from flask import session as flask_session
+    user_id = flask_session.get("pending_registration_user_id")
+    if not user_id:
+        flash("No email verification is pending. Request a verification code below.", "warning")
+        return redirect(url_for("auth.resend_verification"))
+
+    db = get_db()
+    user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not user:
+        flask_session.pop("pending_registration_user_id", None)
+        return redirect(url_for("auth.register"))
+    if user["is_active"]:
+        flask_session.pop("pending_registration_user_id", None)
+        flash("Your email is already verified. You can sign in.", "info")
+        return redirect(url_for("auth.login"))
+
+    ip = request.remote_addr or "unknown"
+    otp_key = f"regotp|{user['email']}|{ip}"
+    now_str = datetime.utcnow().isoformat()
+    otp_row = db.execute(
+        "SELECT otp_code, expires_at FROM otp_codes "
+        "WHERE user_id = ? AND used = 0 AND expires_at > ? ORDER BY id DESC LIMIT 1",
+        (user_id, now_str),
+    ).fetchone()
+
+    if request.method == "POST":
+        if _is_rate_limited(otp_key):
+            logger.warning(f"Registration OTP rate limited for user '{user['email']}' from IP '{ip}'.")
+            flash("Too many failed verification attempts. Please wait 15 minutes before trying again.", "danger")
+            return render_template("auth/verify_registration.html", email=user["email"], demo_otp=None)
+
+        code = request.form.get("otp_code", "").strip()
+        if len(code) != 6 or not code.isdigit():
+            flash("Please enter the 6-digit verification code.", "danger")
+            return render_template(
+                "auth/verify_registration.html",
+                email=user["email"],
+                demo_otp=otp_row["otp_code"] if otp_row else None,
+            )
+
+        record = db.execute(
+            "SELECT id FROM otp_codes WHERE user_id = ? AND otp_code = ? "
+            "AND used = 0 AND expires_at > ? ORDER BY id DESC LIMIT 1",
+            (user_id, code, now_str),
+        ).fetchone()
+
+        if record:
+            db.execute("UPDATE otp_codes SET used = 1 WHERE id = ?", (record["id"],))
+            db.commit()
+            activate_user(user_id)
+            _reset(otp_key)
+            flask_session.pop("pending_registration_user_id", None)
+            logger.info(f"Email verified for user '{user['email']}'.")
+            flash("Email verified. Your account is now active — you can sign in.", "success")
+            return redirect(url_for("auth.login"))
+
+        _record_failure(otp_key)
+        logger.warning(f"Invalid registration OTP for user '{user['email']}' from IP '{ip}'.")
+        flash("Invalid or expired verification code. Check the code or request a new one.", "danger")
+
+    return render_template(
+        "auth/verify_registration.html",
+        email=user["email"],
+        demo_otp=otp_row["otp_code"] if otp_row else None,
+    )
+
+
+@auth_bp.route("/resend-verification", methods=["GET", "POST"])
+def resend_verification():
+    from flask import session as flask_session
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        resend_key = f"resendotp|{email}|{request.remote_addr or 'unknown'}"
+        if _is_rate_limited(resend_key):
+            flash("Too many verification code requests. Please try again later.", "danger")
+            return redirect(url_for("auth.login"))
+
+        user = get_user_by_email(email) if email else None
+        if user and not user["is_active"]:
+            otp_code = _issue_otp(user["id"])
+            _record_failure(resend_key)
+            flask_session["pending_registration_user_id"] = user["id"]
+            logger.info(f"Registration verification code resent to '{email}'.")
+            # Demo mode: surface the code since no mail server is configured.
+            flash(f"A new verification code has been generated: {otp_code} (valid for 5 minutes).", "info")
+            return redirect(url_for("auth.verify_registration"))
+
+        # Deliberately identical message whether or not the account exists.
+        flash("If that email has a pending verification, a new code has been generated.", "info")
+        return redirect(url_for("auth.login"))
+
+    return render_template("auth/resend_verification.html")
+
+
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user():
@@ -247,7 +371,10 @@ def register():
             flash("An account with that email already exists.", "danger")
             return render_template("auth/register.html")
 
-        user_id = create_user(full_name, email, generate_password_hash(password), role="patient")
+        # Accounts start inactive until the emailed OTP is verified.
+        user_id = create_user(
+            full_name, email, generate_password_hash(password), role="patient", is_active=0
+        )
 
         db = get_db()
         db.execute(
@@ -255,8 +382,15 @@ def register():
         )
         db.commit()
 
-        flash("Account created. You can now sign in.", "success")
-        return redirect(url_for("auth.login"))
+        otp_code = _issue_otp(user_id)
+        from flask import session as flask_session
+        flask_session["pending_registration_user_id"] = user_id
+
+        logger.info(f"Registration OTP generated for user '{email}'.")
+        flash("Account created. Verify your email address to activate it.", "success")
+        # Demo mode: no mail provider is configured, so the code is surfaced here.
+        flash(f"Your verification code is {otp_code} (valid for 5 minutes).", "info")
+        return redirect(url_for("auth.verify_registration"))
 
     return render_template("auth/register.html")
 
