@@ -7,8 +7,26 @@ def create_app(config_object=Config):
     app = Flask(__name__)
     app.config.from_object(config_object)
 
-    from app.models.db import init_app as init_db
+    from app.models.db import init_app as init_db, init_database
     init_db(app)
+    init_database(app)
+
+    # Ensure a fresh deployment has schema + seed data.
+    try:
+        with app.app_context():
+            from app.models.db import get_db
+            db = get_db()
+            count = db.execute("SELECT COUNT(*) AS c FROM users").fetchone()["c"]
+            if count == 0:
+                import importlib.util
+                from pathlib import Path
+                seed_path = Path(app.root_path).parent / "database" / "seed.py"
+                spec = importlib.util.spec_from_file_location("seed", seed_path)
+                seed_mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(seed_mod)
+                seed_mod.build()
+    except Exception:
+        pass
 
     # --- Application blueprints -----------------------------------
     from app.auth.routes import auth_bp
