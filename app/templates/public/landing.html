@@ -1,239 +1,108 @@
 {% extends "base.html" %}
-{% block title %}MediCore — Modern Healthcare Management{% endblock %}
+{% block title %}MediCore Hospital — Care You Can Trust{% endblock %}
 {% block public_content %}
-
-<!-- ============================== Navigation ============================== -->
-<nav class="public-nav" aria-label="Main navigation">
-  <a href="{{ url_for('public.landing') }}" class="public-brand" aria-label="MediCore home">
-    <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="38">
-  </a>
-  <div class="links">
-    <a href="{{ url_for('public.about') }}">About Clinic</a>
-    <a href="{{ url_for('public.contact') }}">Contact Support</a>
-    <a href="{{ url_for('auth.login') }}" class="btn-secondary-brand">
-      <i class="bi bi-box-arrow-in-right"></i> Sign In
+<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold text-primary" href="{{ url_for('public.landing') }}">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="32" class="me-2">MediCore Hospital
     </a>
-    <a href="{{ url_for('auth.register') }}" class="btn-primary-brand">
-      <i class="bi bi-person-plus"></i> Patient Portal
-    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#pubNav"><span class="bi bi-list"></span></button>
+    <div class="collapse navbar-collapse" id="pubNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.about') }}">About</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.departments') }}">Departments</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.doctors') }}">Doctors</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.contact') }}">Contact</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Patient Login</a></li>
+        <li class="nav-item"><a class="btn btn-primary ms-2" href="{{ url_for('auth.register') }}">Book Appointment</a></li>
+      </ul>
+    </div>
   </div>
 </nav>
 
-<main>
-  <!-- ================================ Hero ================================ -->
-  <section class="hero-section">
-    <div class="container hero-container">
-      <div class="row align-items-center g-5">
-        <div class="col-lg-6 hero-copy">
-          <a href="{{ url_for('public.about') }}" class="hero-eyebrow">
-            <i class="bi bi-geo-alt-fill"></i>
-            <span>Kochi, Kerala</span>
-            <span class="sep-dot" aria-hidden="true"></span>
-            <span>Clinical Care System</span>
-          </a>
-
-          <h1 class="hero-title">
-            Modern healthcare management, <span class="gradient-text">made simple.</span>
-          </h1>
-
-          <p class="hero-lead">
-            MediCore is a clean, intuitive hospital and clinic administration platform.
-            Coordinate doctor schedules, patient check-ins, consultation appointments and
-            electronic medical records — with speed, clarity and confidence.
-          </p>
-
-          <div class="hero-actions">
-            <a href="{{ url_for('auth.login') }}" class="btn-primary-brand btn-hero">
-              <i class="bi bi-box-arrow-in-right"></i> Sign In to Clinic OS
-            </a>
-            <a href="{{ url_for('auth.register') }}" class="btn-secondary-brand btn-hero">
-              <i class="bi bi-person-plus"></i> Patient Registration
-            </a>
-          </div>
-
-          <div class="hero-stats">
-            <div class="stat-item">
-              <div class="stat-number">{{ total_patients or 150 }}+</div>
-              <div class="stat-label">Patients Registered</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-number">{{ total_doctors or 4 }}</div>
-              <div class="stat-label">Specialist Doctors</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-number">{{ total_depts or 5 }}</div>
-              <div class="stat-label">Clinical Divisions</div>
-            </div>
-          </div>
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-6">
+        <h1 class="hero-title">Compassionate care for every family.</h1>
+        <p class="hero-subtitle mt-3">MediCore Hospital provides trusted medical services across cardiology, pediatrics and general medicine. Book appointments, manage records and connect with our specialists.</p>
+        <div class="mt-4">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary me-2">Book Appointment</a>
+          <a href="{{ url_for('public.about') }}" class="btn btn-outline-primary">Learn More</a>
         </div>
+        <div class="row mt-4 g-3">
+          <div class="col-4"><div class="fw-bold text-primary fs-4">{{ total_patients or 3 }}</div><div class="small text-muted">Patients</div></div>
+          <div class="col-4"><div class="fw-bold text-primary fs-4">{{ total_doctors or 2 }}</div><div class="small text-muted">Doctors</div></div>
+          <div class="col-4"><div class="fw-bold text-primary fs-4">{{ total_depts or 2 }}</div><div class="small text-muted">Departments</div></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <img src="{{ url_for('static', filename='images/doctor_hero.jpg') }}" alt="MediCore doctors" class="img-fluid rounded shadow">
+      </div>
+    </div>
+  </div>
+</section>
 
-        <div class="col-lg-6">
-          <div class="hero-visual">
-            <span class="hero-glow" aria-hidden="true"></span>
-            <div class="doctor-frame">
-              <img src="{{ url_for('static', filename='images/doctor_hero.jpg') }}"
-                alt="Dr. Anna Kurian, Senior Consultant Cardiologist with the MediCore clinical team"
-                class="doctor-photo" height="470">
+<section class="py-5 bg-white">
+  <div class="container">
+    <h2 class="section-title text-center mb-4">Our Departments</h2>
+    <div class="row g-4">
+      {% for d in departments %}
+      <div class="col-md-6">
+        <div class="card-surface h-100">
+          <h5 class="text-primary">{{ d.name }}</h5>
+          <p class="text-muted">{{ d.description }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
 
-              <div class="doctor-id-card">
-                <span class="doctor-id-icon" aria-hidden="true">
-                  <i class="bi bi-check-circle-fill"></i>
-                </span>
-                <span>
-                  <strong>Dr. Anna Kurian</strong>
-                  <small>Senior Consultant Cardiologist &middot; MediCore Clinical Team</small>
-                </span>
-              </div>
-            </div>
+<section class="py-5">
+  <div class="container">
+    <h2 class="section-title text-center mb-4">Our Doctors</h2>
+    <div class="row g-4">
+      {% for doc in [] %}{% endfor %}
+    </div>
+    <div class="text-center">
+      <a href="{{ url_for('doctors.list_doctors') }}" class="btn btn-outline-primary">View All Doctors</a>
+    </div>
+  </div>
+</section>
 
-            <div class="hero-float-chip">
-              <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
-              <span>
-                <strong>Seamless OPD scheduling</strong>
-                <small>Appointments, triage &amp; records</small>
-              </span>
-            </div>
-          </div>
+<section class="py-5 bg-white">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card-surface h-100 text-center">
+          <i class="bi bi-calendar2-check fs-2 text-primary"></i>
+          <h5 class="mt-2">Appointment Booking</h5>
+          <p class="text-muted small">Easy online appointment scheduling.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-surface h-100 text-center">
+          <i class="bi bi-file-earmark-medical fs-2 text-primary"></i>
+          <h5 class="mt-2">Medical Records</h5>
+          <p class="text-muted small">Secure access to your health history.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-surface h-100 text-center">
+          <i class="bi bi-telephone fs-2 text-primary"></i>
+          <h5 class="mt-2">Contact Us</h5>
+          <p class="text-muted small">Reach our care team anytime.</p>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ============================== Spotlight ============================= -->
-  <section class="section-tint">
-    <div class="container section-container">
-      <div class="row align-items-center g-5">
-        <div class="col-lg-6 order-lg-2">
-          <a href="{{ url_for('public.about') }}" class="chip-tag">
-            <i class="bi bi-stars" aria-hidden="true"></i>
-            Modern Outpatient Care
-            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-          </a>
-
-          <h2 class="section-title">Designed for <span>Patients</span> &amp; Physicians</h2>
-          <p class="section-lead">
-            Our streamlined clinical application keeps the focus where it belongs — on patient
-            wellness. Effortless appointments, rapid OPD triage and clear physician documentation,
-            without complicated clutter.
-          </p>
-
-          <ul class="feature-list">
-            <li>
-              <span class="check-icon" aria-hidden="true"><i class="bi bi-check2"></i></span>
-              <span><strong>Instant Appointment Booking:</strong> zero-friction patient slot scheduling.</span>
-            </li>
-            <li>
-              <span class="check-icon" aria-hidden="true"><i class="bi bi-check2"></i></span>
-              <span><strong>Electronic Medical Records:</strong> longitudinal diagnoses, history and prescriptions.</span>
-            </li>
-            <li>
-              <span class="check-icon" aria-hidden="true"><i class="bi bi-check2"></i></span>
-              <span><strong>Specialty Departments:</strong> Cardiology, Pediatrics, Dermatology and General Medicine.</span>
-            </li>
-          </ul>
-
-          <a href="{{ url_for('public.about') }}" class="text-link">
-            Explore the platform <i class="bi bi-arrow-right" aria-hidden="true"></i>
-          </a>
-        </div>
-
-        <div class="col-lg-6 order-lg-1">
-          <div class="spotlight-frame">
-            <img src="{{ url_for('static', filename='images/clinic_interior.jpg') }}"
-              alt="The bright, modern MediCore clinic reception area" class="spotlight-photo">
-            <span class="spotlight-caption">
-              <i class="bi bi-building" aria-hidden="true"></i> MediCore Clinic &middot; Kochi
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========================= Core feature grid ========================= -->
-  <section class="section-plain">
-    <div class="container section-container">
-      <div class="section-header">
-        <span class="section-kicker"><i class="bi bi-grid-1x2"></i> Platform Capabilities</span>
-        <h2 class="section-title">Core Clinical Capabilities</h2>
-        <p class="section-lead">
-          A focused medical application built for outpatient departments and hospital wards —
-          every tool your clinical team needs, in one calm workspace.
-        </p>
-      </div>
-
-      <div class="feature-grid">
-        <div class="feature-card">
-          <span class="feature-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-          <h3>Patient Registry</h3>
-          <p>Searchable patient directory, blood group registry, contact details and medical record files.</p>
-        </div>
-        <div class="feature-card">
-          <span class="feature-icon" aria-hidden="true"><i class="bi bi-calendar2-check"></i></span>
-          <h3>OPD Consultations</h3>
-          <p>Real-time slot scheduling, appointment rescheduling and consultant doctor availability.</p>
-        </div>
-        <div class="feature-card">
-          <span class="feature-icon" aria-hidden="true"><i class="bi bi-file-earmark-medical"></i></span>
-          <h3>Medical Records &amp; Rx</h3>
-          <p>Physician diagnoses, clinical notes and prescription history recorded per consultation visit.</p>
-        </div>
-        <div class="feature-card">
-          <span class="feature-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
-          <h3>Department Rosters</h3>
-          <p>Dedicated clinical wings: Cardiology, Pediatrics, Orthopedics, Dermatology and General Medicine.</p>
-        </div>
-        <div class="feature-card">
-          <span class="feature-icon" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
-          <h3>Doctor &amp; Staff Directory</h3>
-          <p>Specialist physician credentials, qualification tracking and a complete clinical staff directory.</p>
-        </div>
-        <div class="feature-card">
-          <span class="feature-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
-          <h3>Role-Based Security</h3>
-          <p>Considered access for administrators, doctors, receptionists and registered patients.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================ Call to action ========================== -->
-  <section class="cta-section">
-    <div class="container section-container">
-      <div class="cta-banner">
-        <div class="cta-copy">
-          <span class="cta-kicker">Ready when you are</span>
-          <h2>Care that moves at the speed of your clinic.</h2>
-          <p>Step into a calmer, more connected way of managing outpatient care.</p>
-        </div>
-        <div class="cta-actions">
-          <a href="{{ url_for('auth.register') }}" class="btn-hero cta-button-primary">
-            <i class="bi bi-person-plus"></i> Create Patient Account
-          </a>
-          <a href="{{ url_for('public.contact') }}" class="btn-hero cta-button-outline">
-            <i class="bi bi-chat-dots"></i> Talk to Our Team
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<!-- ================================ Footer =============================== -->
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <div class="footer-brand">
-      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="30">
-      <p>&bull; Kerala Healthcare Systems &bull; Portfolio &amp; Educational Lab Project</p>
-    </div>
-    <div class="footer-links">
-      <a href="{{ url_for('public.about') }}">About</a>
-      <a href="{{ url_for('public.contact') }}">Contact</a>
-      <a href="{{ url_for('auth.login') }}">Sign In</a>
-      <a href="{{ url_for('auth.register') }}">Register</a>
-    </div>
-    <div class="footer-copy">&copy; 2026 MediCore Healthcare Systems.</div>
+<footer class="footer text-center">
+  <div class="container">
+    <p class="mb-1 fw-semibold text-primary">MediCore Hospital</p>
+    <p class="mb-0">Kochi, Kerala, India &middot; &copy; 2026 MediCore Healthcare Systems</p>
   </div>
 </footer>
-
 {% endblock %}

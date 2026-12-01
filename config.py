@@ -1,13 +1,11 @@
 """
 MediCore configuration.
 """
-
 import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# Auto-load .env file if present in BASE_DIR without external dependencies
 _env_file = BASE_DIR / ".env"
 if _env_file.exists():
     for _line in _env_file.read_text(encoding="utf-8").splitlines():
@@ -17,25 +15,35 @@ if _env_file.exists():
             os.environ.setdefault(_k.strip(), _v.strip())
 
 
+def _is_production():
+    env = os.environ.get("APP_ENV", "").strip().lower()
+    flask_env = os.environ.get("FLASK_ENV", "").strip().lower()
+    return env in {"production", "prod"} or flask_env == "production"
+
+
 class Config:
-    # --- Core Flask settings -------------------------------------------------
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
     DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
 
-    # --- Database --------------------------------------------------------------
     DATABASE_PATH = os.environ.get(
         "DATABASE_PATH", str(BASE_DIR / "database" / "medicore.db")
     )
 
-    # --- CSRF / form protection ---------------------------------------------
     WTF_CSRF_ENABLED = os.environ.get("WTF_CSRF_ENABLED", "1") == "1"
     WTF_CSRF_TIME_LIMIT = 60 * 60 * 8
 
-    # --- Secure session cookie settings (used by the REAL login system) --------
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"
-    PERMANENT_SESSION_LIFETIME = 60 * 60 * 8  # 8 hours
+    PERMANENT_SESSION_LIFETIME = 60 * 60 * 8
 
-    # --- Security lab (disabled by default) -----------------------------------
-    SECURITY_LAB_ENABLED = os.environ.get("SECURITY_LAB_ENABLED", "0") == "1"
+    # Local training mode controls intentionally vulnerable behavior.
+    TRAINING_MODE = os.environ.get("TRAINING_MODE", "1") == "1"
+    PRODUCTION = _is_production()
+    VULNERABILITIES_ENABLED = TRAINING_MODE and not PRODUCTION
+
+    # Guard: never run vulnerable mode in production.
+    if PRODUCTION and TRAINING_MODE:
+        raise RuntimeError(
+            "Refusing to start: intentional vulnerabilities cannot be enabled in production."
+        )

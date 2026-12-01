@@ -20,7 +20,6 @@ from app.auth.routes import _LOGIN_ATTEMPTS
 
 class TestConfig(Config):
     TESTING = True
-    SECURITY_LAB_ENABLED = True
     WTF_CSRF_ENABLED = False
     DEBUG = False
 
@@ -41,14 +40,6 @@ class MediCoreTestCase(unittest.TestCase):
             db = get_db()
             with open(schema_path, encoding="utf-8") as f:
                 db.executescript(f.read())
-            lab_schema_path = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                "security_lab",
-                "schema.sql",
-            )
-            if os.path.exists(lab_schema_path):
-                with open(lab_schema_path, encoding="utf-8") as f:
-                    db.executescript(f.read())
             db.commit()
 
             # Seed a default admin and department for tests
@@ -389,70 +380,8 @@ class MediCoreTestCase(unittest.TestCase):
         self.assertIn(b"removed", resp.data)
 
     # --- Security Lab Blueprints (Vulnerabilities Preserved) -----------------
-    def test_vulnerable_recovery_blueprint_mounted(self):
-        resp = self.client.get("/lab/password-recovery/forgot-password")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"Vulnerable", resp.data)
 
-        # Execute Vulnerability 1 full flow:
-        # Request reset code for admin@medicore.test (user id 1)
-        resp = self.client.post(
-            "/lab/password-recovery/forgot-password",
-            data={"email": "admin@medicore.test"},
-            follow_redirects=True,
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.assertTrue(b"Generated Token:" in resp.data or b"Demo token:" in resp.data)
 
-        # Extract token or compute it
-        from datetime import datetime
-        now = datetime.utcnow()
-        computed_token = f"{1 % 100:02d}{now.hour * 60 + now.minute:04d}"
-
-        # Reset password via predictable token without email access
-        resp = self.client.post(
-            f"/lab/password-recovery/reset/{computed_token}",
-            data={"password": "HackedPassword123!"},
-            follow_redirects=True,
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"Password reset via the vulnerable lab flow", resp.data)
-
-        # Verify login with the overwritten password
-        resp = self.client.post(
-            "/login",
-            data={"email": "admin@medicore.test", "password": "HackedPassword123!"},
-            follow_redirects=True,
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"Overview", resp.data)
-
-    def test_vulnerable_session_blueprint_mounted(self):
-        resp = self.client.get("/lab/session-demo/login")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"Vulnerable", resp.data)
-
-        # Execute Vulnerability 2 full flow:
-        # Sign in via lab session login
-        resp = self.client.post(
-            "/lab/session-demo/login",
-            data={"email": "admin@medicore.test", "password": "Passw0rd!"},
-            follow_redirects=False,
-        )
-        # Verify 302 redirect to whoami and cookie is set
-        self.assertEqual(resp.status_code, 302)
-        cookie_header = resp.headers.get("Set-Cookie", "")
-        self.assertIn("lab_session=", cookie_header)
-
-        # Test whoami with guessable session id = 1
-        self.client.set_cookie("lab_session", "1")
-        resp = self.client.get("/lab/session-demo/whoami")
-        self.assertEqual(resp.status_code, 200)
-        data = resp.get_json()
-        self.assertTrue(data.get("authenticated"))
-        self.assertEqual(data.get("full_name"), "Ardhra")
-
-    # --- Extended Security & RBAC Tests -------------------------------------
     def test_login_rate_limiting(self):
         # 5 consecutive failed login attempts
         for i in range(5):
@@ -790,125 +719,10 @@ class MediCoreTestCase(unittest.TestCase):
         self.assertIn(b"Overview", resp.data)
 
     # --- Vulnerable 2FA Security Lab Tests -----------------------------------
-    def test_vulnerable_2fa_lab_bypasses(self):
-        # Initiate lab 2FA
-        resp = self.client.post(
-            "/lab/2fa/login",
-            data={"email": "admin@medicore.test", "password": "Passw0rd!"},
-            follow_redirects=False,
-        )
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("/lab/2fa/verify", resp.headers.get("Location", ""))
 
-        # Bypass 1: Header-based bypass (X-Bypass-2FA: true)
-        resp = self.client.post(
-            "/lab/2fa/verify",
-            data={"otp_code": "wrong1"},
-            headers={"X-Bypass-2FA": "true"},
-            follow_redirects=True,
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"EXPLOIT SUCCESSFUL", resp.data)
-        self.assertIn(b"Header-based bypass", resp.data)
 
-        # Re-login for Bypass 2
-        self.client.post(
-            "/lab/2fa/login",
-            data={"email": "admin@medicore.test", "password": "Passw0rd!"},
-            follow_redirects=False,
-        )
 
-        # Bypass 2: Universal master code (000000)
-        resp = self.client.post(
-            "/lab/2fa/verify",
-            data={"otp_code": "000000"},
-            follow_redirects=True,
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"EXPLOIT SUCCESSFUL", resp.data)
-        self.assertIn(b"Master code bypass", resp.data)
 
-    # --- Rate Limiting Lab Tests --------------------------------------------
-    def test_rate_limit_lab_scenarios(self):
-        from security_lab.rate_limit_bypass.routes import _PROTECTED_ATTEMPTS
-        _PROTECTED_ATTEMPTS.clear()
-
-        # Protected endpoint enforces 429 after 5 failed attempts
-        for i in range(5):
-            resp = self.client.post("/lab/rate-limit/verify-otp-protected", json={"pin": "0000"})
-            self.assertEqual(resp.status_code, 400)
-
-        # 6th attempt is blocked with HTTP 429
-        resp = self.client.post("/lab/rate-limit/verify-otp-protected", json={"pin": "0000"})
-        self.assertEqual(resp.status_code, 429)
-
-        # Vulnerable endpoint allows unlimited requests with no 429 lockout
-        for i in range(12):
-            resp = self.client.post("/lab/rate-limit/verify-otp-vulnerable", json={"pin": f"100{i}"})
-            self.assertEqual(resp.status_code, 400)
-
-        # Correct PIN 4281 succeeds immediately on vulnerable endpoint
-        resp = self.client.post("/lab/rate-limit/verify-otp-vulnerable", json={"pin": "4281"})
-        self.assertEqual(resp.status_code, 200)
-        self.assertTrue(resp.get_json().get("success"))
-
-    # --- JWT Vulnerability & Privilege Escalation Lab Tests -----------------
-    def test_jwt_lab_privilege_escalation(self):
-        # Login and obtain standard non-admin JWT
-        resp = self.client.post(
-            "/lab/jwt/login",
-            data={"email": "admin@medicore.test", "password": "Passw0rd!"},
-            follow_redirects=False,
-        )
-        self.assertEqual(resp.status_code, 302)
-
-        # Access with non-admin token fails (using helper to forge patient token)
-        from security_lab.jwt_vulnerabilities.routes import create_lab_jwt
-        patient_payload = {
-            "sub": 8,
-            "email": "eldho.paulose@medicore.test",
-            "name": "Eldho Paulose",
-            "role": "patient",
-            "isAdmin": False,
-        }
-        legit_token = create_lab_jwt(patient_payload, alg="HS256")
-        resp = self.client.get(
-            "/lab/jwt/admin",
-            headers={"Authorization": f"Bearer {legit_token}", "Accept": "application/json"},
-        )
-        self.assertEqual(resp.status_code, 403)
-        self.assertIn("Privilege Escalation Required", resp.get_json().get("error", ""))
-
-        # Exploit: forge token with alg: "none" and isAdmin: true
-        escalated_payload = {
-            "sub": 8,
-            "email": "eldho.paulose@medicore.test",
-            "name": "Eldho Paulose",
-            "role": "admin",
-            "isAdmin": True,
-        }
-        forged_token = create_lab_jwt(escalated_payload, alg="none")
-        resp = self.client.get(
-            "/lab/jwt/admin",
-            headers={"Authorization": f"Bearer {forged_token}", "Accept": "application/json"},
-        )
-        self.assertEqual(resp.status_code, 200)
-        data = resp.get_json()
-        self.assertIn("GRANTED", data.get("access", ""))
-        self.assertEqual(data.get("authenticated_claims", {}).get("isAdmin"), True)
-
-    # --- Information Disclosure Lab Tests ------------------------------------
-    def test_information_disclosure_lab(self):
-        resp = self.client.get("/lab/info-disclosure/diagnostics?format=json")
-        self.assertEqual(resp.status_code, 200)
-        data = resp.get_json()
-        self.assertIn("server_environment", data)
-        self.assertIn("application_configuration", data)
-        self.assertIn("database_internals", data)
-        self.assertIn("python_executable", data["server_environment"])
-        self.assertIn("users", data["database_internals"]["active_tables"])
-
-    # --- Cookie Manipulation Lab Tests ---------------------------------------
     def _lab_cookie(self, response, name="lab_auth_cookie"):
         import http.cookies
 
@@ -917,121 +731,14 @@ class MediCoreTestCase(unittest.TestCase):
             jar.load(header)
         return jar[name].value if name in jar else None
 
-    def test_cookie_lab_index_mounted(self):
-        resp = self.client.get("/lab/cookie-manipulation/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"INTENTIONALLY VULNERABLE LAB", resp.data)
-        self.assertIn(b"Cookie-Based Authentication Lab", resp.data)
 
-    def test_cookie_lab_vulnerable_student_login_issues_cookie(self):
-        resp = self.client.post(
-            "/lab/cookie-manipulation/login",
-            data={"username": "student", "password": "student123", "mode": "vulnerable"},
-            follow_redirects=False,
-        )
-        self.assertEqual(resp.status_code, 302)
-        cookie = self._lab_cookie(resp)
-        self.assertIsNotNone(cookie)
-        import json
 
-        payload = json.loads(cookie)
-        self.assertEqual(payload["username"], "student")
-        self.assertEqual(payload["role"], "user")
-        self.assertTrue(payload["authenticated"])
 
-    def test_cookie_lab_vulnerable_dashboard_denies_admin_for_student(self):
-        self.client.post(
-            "/lab/cookie-manipulation/login",
-            data={"username": "student", "password": "student123", "mode": "vulnerable"},
-            follow_redirects=False,
-        )
-        resp = self.client.get("/lab/cookie-manipulation/dashboard?mode=vulnerable")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"Access DENIED", resp.data)
-        self.assertIn(b"user", resp.data)
 
-    def test_cookie_lab_vulnerable_role_tampering_grants_admin(self):
-        # Sign in as student (role=user), then tamper the cookie to role=admin.
-        self.client.post(
-            "/lab/cookie-manipulation/login",
-            data={"username": "student", "password": "student123", "mode": "vulnerable"},
-            follow_redirects=False,
-        )
-        import json
 
-        tampered = json.dumps(
-            {"username": "student", "user_id": 1, "role": "admin", "authenticated": True}
-        )
-        self.client.set_cookie("lab_auth_cookie", tampered)
 
-        resp = self.client.get("/lab/cookie-manipulation/dashboard?mode=vulnerable")
-        self.assertIn(b"Access GRANTED", resp.data)
 
-        admin = self.client.get("/lab/cookie-manipulation/admin?mode=vulnerable")
-        self.assertEqual(admin.status_code, 200)
-        self.assertIn(b"SIMULATED ADMIN ACCESS GRANTED", admin.data)
 
-    def test_cookie_lab_vulnerable_logout_clears_cookie(self):
-        self.client.post(
-            "/lab/cookie-manipulation/login",
-            data={"username": "student", "password": "student123", "mode": "vulnerable"},
-            follow_redirects=False,
-        )
-        resp = self.client.get("/lab/cookie-manipulation/logout?mode=vulnerable")
-        self.assertEqual(resp.status_code, 302)
-        set_cookie = resp.headers.get("Set-Cookie", "")
-        self.assertIn("lab_auth_cookie=", set_cookie)
-        self.assertIn("Max-Age=0", set_cookie)
-        self.client.set_cookie("lab_auth_cookie", "")
-        resp = self.client.get("/lab/cookie-manipulation/admin?mode=vulnerable", follow_redirects=False)
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("login", resp.location or "")
-
-    def test_cookie_lab_secure_mode_uses_signed_session(self):
-        resp = self.client.post(
-            "/lab/cookie-manipulation/login",
-            data={"username": "student", "password": "student123", "mode": "secure"},
-            follow_redirects=False,
-        )
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn("session=", resp.headers.get("Set-Cookie", ""))
-
-        dashboard = self.client.get("/lab/cookie-manipulation/dashboard?mode=secure")
-        self.assertEqual(dashboard.status_code, 200)
-        self.assertIn(b"Access DENIED", dashboard.data)
-
-        admin = self.client.get("/lab/cookie-manipulation/admin?mode=secure", follow_redirects=False)
-        self.assertEqual(admin.status_code, 302)
-        self.assertIn("dashboard", admin.location or "")
-
-    def test_cookie_lab_secure_mode_rejects_tampered_session(self):
-        self.client.set_cookie("session", "forged.tampered.value")
-        resp = self.client.get("/lab/cookie-manipulation/dashboard?mode=secure")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"Not Authenticated", resp.data)
-
-    def test_cookie_lab_secure_admin_can_access_admin(self):
-        self.client.post(
-            "/lab/cookie-manipulation/login",
-            data={"username": "admin", "password": "admin123", "mode": "secure"},
-            follow_redirects=False,
-        )
-        resp = self.client.get("/lab/cookie-manipulation/admin?mode=secure")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn(b"SIMULATED ADMIN ACCESS GRANTED", resp.data)
-
-    def test_normal_medi_core_login_unaffected(self):
-        # The real production login route must remain untouched by the lab.
-        resp = self.client.get("/login")
-        self.assertEqual(resp.status_code, 200)
-        # Lab cookie routes do not leak into production auth.
-        self.client.post(
-            "/lab/cookie-manipulation/login",
-            data={"username": "student", "password": "student123", "mode": "vulnerable"},
-            follow_redirects=False,
-        )
-        resp = self.client.get("/login")
-        self.assertEqual(resp.status_code, 200)
 
 
 if __name__ == "__main__":

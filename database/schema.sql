@@ -93,10 +93,7 @@ CREATE TABLE billing (
 );
 
 -- ---------------------------------------------------------------------------
--- The two tables below back the SECURE authentication path. The vulnerable
--- lab mechanisms (security_lab/) use their OWN separate tables
--- (vuln_reset_tokens, vuln_sessions) created in security_lab/schema.sql so
--- that the intentionally-broken logic never touches real auth data.
+-- The tables below back the authentication path.
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE sessions (

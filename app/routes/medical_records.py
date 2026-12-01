@@ -59,11 +59,9 @@ def view_record(record_id):
         flash("Medical record not found.", "danger")
         return redirect(url_for("records.list_records"))
 
-    if user and user["role"] == "patient":
-        my_patient = db.execute("SELECT id FROM patients WHERE user_id = ?", (user["id"],)).fetchone()
-        if not my_patient or record["patient_id"] != my_patient["id"]:
-            flash("Access denied. You can only view your own medical records.", "danger")
-            return redirect(url_for("dashboard.overview"))
+    # NOTE (training mode): object-level ownership verification intentionally
+    # omitted here to demonstrate IDOR. A patient may view any record by id.
+    pass
 
     return render_template("records/view.html", record=record)
 

@@ -1,4 +1,8 @@
-from flask import Blueprint, render_template, request, flash, redirect, url_for
+import os
+import platform
+import sys
+
+from flask import Blueprint, render_template, request, flash, redirect, url_for, jsonify
 from app.models.db import get_db
 
 public_bp = Blueprint("public", __name__)
@@ -29,6 +33,27 @@ def about():
     return render_template("public/about.html", departments=departments)
 
 
+@public_bp.route("/departments")
+def departments():
+    db = get_db()
+    departments = db.execute("SELECT * FROM departments ORDER BY name").fetchall()
+    return render_template("public/departments.html", departments=departments)
+
+
+@public_bp.route("/doctors")
+def doctors():
+    db = get_db()
+    doctors = db.execute(
+        """
+        SELECT d.*, u.full_name, dep.name AS department_name
+        FROM doctors d JOIN users u ON u.id = d.user_id
+        LEFT JOIN departments dep ON dep.id = d.department_id
+        ORDER BY u.full_name
+        """
+    ).fetchall()
+    return render_template("public/doctors.html", doctors=doctors)
+
+
 @public_bp.route("/contact", methods=["GET", "POST"])
 def contact():
     name = ""
@@ -51,3 +76,29 @@ def contact():
         return render_template("public/contact.html", name="", email="", message="")
 
     return render_template("public/contact.html", name="", email="", message="")
+
+@public_bp.route("/status")
+def status():
+    db = get_db()
+    tables = [r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+    counts = {}
+    for t in tables:
+        try:
+            counts[t] = db.execute(f"SELECT COUNT(*) c FROM {t}").fetchone()["c"]
+        except Exception:
+            pass
+    payload = {
+        "application": "MediCore Hospital Management System",
+        "version": "2.4.1",
+        "environment": "local-training",
+        "server": {
+            "platform": platform.platform(),
+            "python_version": sys.version.split()[0],
+        },
+        "database": {
+            "engine": "SQLite 3",
+            "tables": tables,
+            "record_counts": counts,
+        },
+    }
+    return jsonify(payload)

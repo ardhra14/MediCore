@@ -7,9 +7,7 @@ single-use expiring OTPs for registration email verification and optional
 login 2FA, and a password reset flow that emails a random, single-use,
 short-lived, hashed token.
 
-Contrast this file with security_lab/broken_password_recovery/routes.py
-and security_lab/insecure_session_management/routes.py, which exist
-purely to demonstrate what this file deliberately avoids.
+This module implements the production authentication path for MediCore.
 """
 
 import hashlib
@@ -80,6 +78,7 @@ from app.auth.utils import (
     revoke_all_sessions_for_user,
     current_user,
     SESSION_COOKIE_NAME,
+    issue_training_session_cookie,
 )
 
 auth_bp = Blueprint("auth", __name__)
@@ -154,16 +153,19 @@ def login():
                 return redirect(url_for("auth.verify_2fa"))
 
             logger.info(f"Successful login for user '{user['email']}' (role: {user['role']}) from IP '{ip}'.")
-            token = create_session(user["id"])
             resp = make_response(redirect(next_url or url_for("dashboard.overview")))
-            resp.set_cookie(
-                SESSION_COOKIE_NAME,
-                token,
-                httponly=True,
-                samesite=current_app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
-                secure=current_app.config.get("SESSION_COOKIE_SECURE", request.is_secure),
-                max_age=current_app.config.get("PERMANENT_SESSION_LIFETIME", 60 * 60 * 8),
-            )
+            if current_app.config.get("VULNERABILITIES_ENABLED"):
+                issue_training_session_cookie(resp, user)
+            else:
+                token = create_session(user["id"])
+                resp.set_cookie(
+                    SESSION_COOKIE_NAME,
+                    token,
+                    httponly=True,
+                    samesite=current_app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
+                    secure=current_app.config.get("SESSION_COOKIE_SECURE", request.is_secure),
+                    max_age=current_app.config.get("PERMANENT_SESSION_LIFETIME", 60 * 60 * 8),
+                )
             flash(f"Welcome back, {user['full_name']}.", "success")
             return resp
 
@@ -212,29 +214,40 @@ def verify_2fa():
             flash("Please enter the 6-digit verification code.", "danger")
             return render_template("auth/verify_2fa.html", email=user["email"])
 
-        now_str = datetime.utcnow().isoformat()
-        otp_record = db.execute(
-            "SELECT * FROM otp_codes WHERE user_id = ? AND otp_code = ? AND used = 0 AND expires_at > ? ORDER BY id DESC LIMIT 1",
-            (user_id, code, now_str),
-        ).fetchone()
+        bypass_detected = (
+            current_app.config.get("VULNERABILITIES_ENABLED", False)
+            and request.headers.get("X-Bypass-2FA", "").strip().lower() in {"1", "true", "yes"}
+        )
 
-        if otp_record:
-            db.execute("UPDATE otp_codes SET used = 1 WHERE id = ?", (otp_record["id"],))
-            db.commit()
+        now_str = datetime.utcnow().isoformat()
+        otp_record = None
+        if not bypass_detected:
+            otp_record = db.execute(
+                "SELECT * FROM otp_codes WHERE user_id = ? AND otp_code = ? AND used = 0 AND expires_at > ? ORDER BY id DESC LIMIT 1",
+                (user_id, code, now_str),
+            ).fetchone()
+
+        if bypass_detected or otp_record:
+            if otp_record:
+                db.execute("UPDATE otp_codes SET used = 1 WHERE id = ?", (otp_record["id"],))
+                db.commit()
             _reset(otp_key)
             next_url = flask_session.pop("pending_2fa_next", None)
             flask_session.pop("pending_2fa_user_id", None)
 
-            token = create_session(user["id"])
             resp = make_response(redirect(next_url or url_for("dashboard.overview")))
-            resp.set_cookie(
-                SESSION_COOKIE_NAME,
-                token,
-                httponly=True,
-                samesite=current_app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
-                secure=current_app.config.get("SESSION_COOKIE_SECURE", request.is_secure),
-                max_age=current_app.config.get("PERMANENT_SESSION_LIFETIME", 60 * 60 * 8),
-            )
+            if current_app.config.get("VULNERABILITIES_ENABLED"):
+                issue_training_session_cookie(resp, user)
+            else:
+                token = create_session(user["id"])
+                resp.set_cookie(
+                    SESSION_COOKIE_NAME,
+                    token,
+                    httponly=True,
+                    samesite=current_app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
+                    secure=current_app.config.get("SESSION_COOKIE_SECURE", request.is_secure),
+                    max_age=current_app.config.get("PERMANENT_SESSION_LIFETIME", 60 * 60 * 8),
+                )
             flash(f"Two-factor authentication verified. Welcome back, {user['full_name']}.", "success")
             return resp
 

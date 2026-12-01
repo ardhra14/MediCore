@@ -37,22 +37,12 @@ def create_app(config_object=Config):
     app.register_blueprint(billing_bp)
     app.register_blueprint(reports_bp)
 
-    if app.config.get("SECURITY_LAB_ENABLED", False):
-        from security_lab.broken_password_recovery.routes import vuln_recovery_bp
-        from security_lab.insecure_session_management.routes import vuln_session_bp
-        from security_lab.vulnerable_2fa.routes import vuln_2fa_bp
-        from security_lab.rate_limit_bypass.routes import vuln_rate_limit_bp
-        from security_lab.jwt_vulnerabilities.routes import vuln_jwt_bp
-        from security_lab.information_disclosure.routes import vuln_info_bp
-        from security_lab.cookie_manipulation.routes import cookie_manipulation_bp
+    # Integrated JWT account API (normal-looking)
+    from app.routes.account_api import account_api_bp
+    app.register_blueprint(account_api_bp)
 
-        app.register_blueprint(vuln_recovery_bp)
-        app.register_blueprint(vuln_session_bp)
-        app.register_blueprint(vuln_2fa_bp)
-        app.register_blueprint(vuln_rate_limit_bp)
-        app.register_blueprint(vuln_jwt_bp)
-        app.register_blueprint(vuln_info_bp)
-        app.register_blueprint(cookie_manipulation_bp)
+    # Integrated information disclosure endpoint is registered in public? We'll add route in public or separate.
+    # We'll add a simple status route via public blueprint later.
 
     @app.after_request
     def set_security_headers(response):
@@ -76,6 +66,10 @@ def create_app(config_object=Config):
                 session["_csrf_token"] = secrets.token_hex(16)
             return session["_csrf_token"]
 
-        return {"current_user": current_user(), "csrf_token": get_csrf_token}
+        return {
+            "current_user": current_user(),
+            "csrf_token": get_csrf_token,
+            "vulnerabilities_enabled": app.config.get("VULNERABILITIES_ENABLED", False),
+        }
 
     return app

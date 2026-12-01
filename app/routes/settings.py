@@ -55,7 +55,7 @@ def index():
         user=user,
         profile_extra=profile_extra,
         active_sessions=active_sessions,
-        security_lab_enabled=current_app.config.get("SECURITY_LAB_ENABLED", False),
+        vulnerabilities_enabled=current_app.config.get("VULNERABILITIES_ENABLED", False),
     )
 
 

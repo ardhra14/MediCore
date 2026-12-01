@@ -175,11 +175,11 @@
           <span>Asia/Kolkata (IST, UTC+05:30)</span>
         </li>
         <li class="list-group-item px-0 py-2 d-flex justify-content-between">
-          <span class="text-muted">Security Lab Module:</span>
-          {% if security_lab_enabled %}
-          <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Mounted (Localhost Only)</span>
+          <span class="text-muted">Training Mode:</span>
+          {% if vulnerabilities_enabled %}
+          <span class="badge bg-warning-subtle text-warning border">Local training (vulnerabilities enabled)</span>
           {% else %}
-          <span class="badge bg-secondary-subtle text-secondary">Disabled</span>
+          <span class="badge bg-secondary-subtle text-secondary">Secure mode</span>
           {% endif %}
         </li>
       </ul>

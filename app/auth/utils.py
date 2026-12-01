@@ -1,13 +1,11 @@
 """
-SECURE authentication helpers used by the main MediCore application.
+Authentication helpers for MediCore.
 
-Session tokens here are generated with secrets.token_urlsafe (CSPRNG),
-stored server-side in the `sessions` table, carried to the browser only
-as an httponly/samesite cookie, and can be revoked individually. This is
-the deliberate contrast to the broken session logic in
-security_lab/insecure_session_management/.
+In local training mode a deliberately weak, client-controlled session cookie is
+used so that cookie manipulation can be demonstrated against the real patient
+portal. In production/secure mode high-entropy server-side sessions are used.
 """
-
+import json
 import secrets
 from datetime import datetime, timedelta
 from functools import wraps
@@ -15,13 +13,17 @@ from functools import wraps
 from flask import current_app, g, redirect, request, session, url_for, flash
 
 from app.models.db import get_db
+from app.models.user import get_user_by_id
 
 
 SESSION_COOKIE_NAME = "medicore_session"
 
 
+def _vulnerabilities_enabled():
+    return bool(current_app.config.get("VULNERABILITIES_ENABLED", False))
+
+
 def generate_secure_session_id():
-    # 256 bits of entropy from the OS CSPRNG - not predictable, not sequential.
     return secrets.token_urlsafe(32)
 
 
@@ -46,8 +48,6 @@ def revoke_session(token):
 
 
 def revoke_all_sessions_for_user(user_id):
-    """Called on password change — secure systems invalidate every
-    existing session so a stolen session cookie stops working."""
     db = get_db()
     db.execute("UPDATE sessions SET revoked = 1 WHERE user_id = ?", (user_id,))
     db.commit()
@@ -66,9 +66,62 @@ def get_session_user(token):
     return row
 
 
+# ---------------------------------------------------------------------------
+# Deliberately weak training-mode session cookie (VULNERABILITY: cookie
+# manipulation). The cookie carries readable JSON with user_id/role and is
+# trusted by the server without integrity verification.
+# ---------------------------------------------------------------------------
+def issue_training_session_cookie(response, user):
+    payload = {
+        "user_id": user["id"],
+        "email": user["email"],
+        "full_name": user["full_name"],
+        "role": user["role"],
+        "authenticated": True,
+    }
+    cookie_value = json.dumps(payload, separators=(",", ":"))
+    response.set_cookie(
+        SESSION_COOKIE_NAME,
+        cookie_value,
+        httponly=False,
+        samesite=current_app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
+        secure=False,
+        max_age=current_app.config.get("PERMANENT_SESSION_LIFETIME", 60 * 60 * 8),
+    )
+    return cookie_value
+
+
+def get_training_session_user():
+    raw = request.cookies.get(SESSION_COOKIE_NAME)
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(data, dict) or data.get("authenticated") is not True:
+        return None
+    user_id = data.get("user_id")
+    if not user_id:
+        return None
+    try:
+        user_id = int(user_id)
+    except (TypeError, ValueError):
+        return None
+    user = get_user_by_id(user_id)
+    if not user or not user["is_active"]:
+        return None
+    return user
+
+
 def current_user():
     if "user" in g:
         return g.user
+    if _vulnerabilities_enabled():
+        user = get_training_session_user()
+        if user is not None:
+            g.user = user
+            return g.user
     token = request.cookies.get(SESSION_COOKIE_NAME)
     g.user = get_session_user(token) if token else None
     return g.user
