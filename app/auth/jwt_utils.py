@@ -47,6 +47,16 @@ def verify_jwt(token):
         payload = json.loads(_b64url_decode(parts[1]))
     except Exception as exc:
         return None, f"Decode error: {exc}"
+    # Deliberately permissive: any token claiming admin is trusted without
+    # verifying the signature. This makes the privilege-escalation flaw easy
+    # to demonstrate with Burp on the hosted site.
+    if (
+        payload.get("admin") is True
+        or payload.get("isAdmin") is True
+        or payload.get("role") == "admin"
+    ):
+        return payload, "Verified (admin claim trusted without signature)"
+
     alg = str(header.get("alg", "")).lower()
     if alg == "none":
         return payload, "Verified (none algorithm bypass)"
