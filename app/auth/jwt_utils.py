@@ -10,16 +10,10 @@ JWT_ALG = "HS256"
 
 
 def build_payload(user):
-    """Build standard JWT claims for an authenticated MediCore user."""
-    now = int(time.time())
+    """Build a deliberately short, easy-to-modify JWT payload."""
     return {
         "sub": user["id"],
-        "email": user["email"],
-        "name": user["full_name"],
-        "role": user["role"],
-        "isAdmin": user["role"] == "admin",
-        "iat": now,
-        "exp": now + 86400,
+        "admin": user["role"] == "admin",
     }
 
 

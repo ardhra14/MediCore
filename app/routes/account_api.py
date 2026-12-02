@@ -40,7 +40,7 @@ def account_profile():
     if not payload:
         return jsonify({"error": "Unauthorized", "detail": status}), 401
     result = {"account": payload, "verification": status}
-    if payload.get("isAdmin") is True or payload.get("role") == "admin":
+    if payload.get("admin") is True or payload.get("isAdmin") is True or payload.get("role") == "admin":
         result["access"] = "GRANTED - Administrative Account Console"
         result["facility_metadata"] = {
             "internal_reference": "MEDICORE-KL-0914",
@@ -55,7 +55,7 @@ def account_admin():
     payload, status = verify_jwt(token)
     if not payload:
         return jsonify({"error": "Unauthorized", "detail": status}), 401
-    if not (payload.get("isAdmin") is True or payload.get("role") == "admin"):
+    if not (payload.get("admin") is True or payload.get("isAdmin") is True or payload.get("role") == "admin"):
         return jsonify({"error": "Forbidden", "detail": "Admin claim required"}), 403
     return jsonify(
         {

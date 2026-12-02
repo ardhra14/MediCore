@@ -1,8 +1,9 @@
 from datetime import datetime
 
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, request
 
 from app.auth.utils import login_required, current_user
+from app.auth.jwt_utils import verify_jwt
 from app.models.db import get_db
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -124,6 +125,42 @@ def overview():
         recent_appointments=recent_appointments,
         upcoming=upcoming,
     )
+
+
+def _jwt_from_request():
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        return auth[7:].strip()
+    return request.args.get("token") or request.cookies.get("medicore_jwt") or ""
+
+
+@dashboard_bp.route("/admin/console")
+def admin_console():
+    """Administrative console protected only by JWT claims.
+
+    This is a normal hospital admin page. It intentionally trusts JWT claims
+    without a valid signature, so modifying the token grants admin access.
+    """
+    token = _jwt_from_request()
+    payload, status = verify_jwt(token)
+    if not payload:
+        return render_template("errors/unauthorized.html", detail=status), 401
+    is_admin = (
+        payload.get("admin") is True
+        or payload.get("isAdmin") is True
+        or payload.get("role") == "admin"
+    )
+    if not is_admin:
+        return render_template("errors/unauthorized.html", detail="Admin claim required"), 403
+
+    db = get_db()
+    stats = {
+        "patients": db.execute("SELECT COUNT(*) c FROM patients").fetchone()["c"],
+        "doctors": db.execute("SELECT COUNT(*) c FROM doctors").fetchone()["c"],
+        "appointments": db.execute("SELECT COUNT(*) c FROM appointments").fetchone()["c"],
+        "records": db.execute("SELECT COUNT(*) c FROM medical_records").fetchone()["c"],
+    }
+    return render_template("admin/console.html", stats=stats, claims=payload)
 
 
 if __name__ == "__main__":
