@@ -33,14 +33,14 @@
                  pattern="[0-9]{6}"
                  placeholder="000000" 
                  autocomplete="one-time-code" 
-                 autofocus>
+                 autofocus {% if locked %}disabled{% endif %}>
         </div>
         <div class="form-text text-muted small mt-2">
           <i class="bi bi-clock-history me-1"></i> Code expires in 5 minutes. Rate limiting active.
         </div>
       </div>
 
-      <button class="btn-primary-brand w-100 py-2 mb-3" type="submit">
+      <button class="btn-primary-brand w-100 py-2 mb-3" type="submit" {% if locked %}disabled{% endif %}>
         <i class="bi bi-check2-circle"></i> Verify &amp; Sign In
       </button>
     </form>

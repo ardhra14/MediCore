@@ -18,7 +18,7 @@
         <label class="form-label">Email Address</label>
         <div class="input-group">
           <span class="input-group-text bg-white text-muted"><i class="bi bi-envelope"></i></span>
-          <input class="form-control" type="email" name="email" id="emailInput" required autocomplete="off" value="">
+          <input class="form-control" type="email" name="email" id="emailInput" required autocomplete="off" value="" {% if locked %}disabled{% endif %}>
         </div>
       </div>
 
@@ -29,11 +29,11 @@
         </div>
         <div class="input-group mt-1">
           <span class="input-group-text bg-white text-muted"><i class="bi bi-lock"></i></span>
-          <input class="form-control" type="password" name="password" id="passwordInput" required autocomplete="current-password" value="">
+          <input class="form-control" type="password" name="password" id="passwordInput" required autocomplete="current-password" value="" {% if locked %}disabled{% endif %}>
         </div>
       </div>
 
-      <button class="btn-login mb-3" type="submit">
+      <button class="btn-login mb-3" type="submit" {% if locked %}disabled{% endif %}>
         <i class="bi bi-box-arrow-in-right"></i> Sign In
       </button>
     </form>

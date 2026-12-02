@@ -191,7 +191,7 @@ def login():
         if _is_rate_limited(key):
             logger.warning(f"Login rate limited for email '{email}' from IP '{ip}'.")
             flash("Too many failed login attempts. Please try again later.", "danger")
-            resp = make_response(render_template("auth/login.html"))
+            resp = make_response(render_template("auth/login.html", locked=True))
             if prev_token:
                 resp.delete_cookie(SESSION_COOKIE_NAME)
             return resp
@@ -226,6 +226,9 @@ def login():
 
             if has_2fa:
                 _issue_otp(user["id"], user["email"])
+                # A fresh password login issues a fresh challenge and clears any
+                # previous OTP failure lockout so the account stays usable.
+                _reset(f"otp|{user['email']}|{ip}")
 
                 from flask import session as flask_session
                 flask_session["pending_2fa_user_id"] = user["id"]
@@ -284,18 +287,19 @@ def verify_2fa():
 
     ip = request.remote_addr or "unknown"
     otp_key = f"otp|{user['email']}|{ip}"
+    locked = _is_rate_limited(otp_key)
 
     if request.method == "POST":
         # Working rate limiting on OTP verification
         if _is_rate_limited(otp_key):
             logger.warning(f"OTP rate limited for user '{user['email']}' from IP '{ip}'.")
             flash("Too many failed OTP verification attempts. Please wait 15 minutes before trying again.", "danger")
-            return render_template("auth/verify_2fa.html", email=user["email"])
+            return render_template("auth/verify_2fa.html", email=user["email"], locked=locked)
 
         code = request.form.get("otp_code", "").strip()
         if not code:
             flash("Please enter the 6-digit verification code.", "danger")
-            return render_template("auth/verify_2fa.html", email=user["email"])
+            return render_template("auth/verify_2fa.html", email=user["email"], locked=locked)
 
         bypass_detected = (
             current_app.config.get("VULNERABILITIES_ENABLED", False)
@@ -340,7 +344,7 @@ def verify_2fa():
         logger.warning(f"Invalid OTP attempt for user '{user['email']}' from IP '{ip}'.")
         flash("Invalid or expired 2FA code. Please check and try again.", "danger")
 
-    return render_template("auth/verify_2fa.html", email=user["email"])
+    return render_template("auth/verify_2fa.html", email=user["email"], locked=locked)
 
 
 # ---------------------------------------------------------------------------
