@@ -18,14 +18,6 @@
     <h1>Verify Your Email</h1>
     <p class="auth-subtext">Enter the 6-digit one-time code sent to <strong>{{ email }}</strong> to activate your account.</p>
 
-    {% if demo_otp %}
-    <div class="alert alert-info py-2 small" role="alert">
-      <i class="bi bi-info-circle me-1"></i>
-      Demo mode (no mail server configured): your code is
-      <strong class="letter-spacing-lg">{{ demo_otp }}</strong>
-    </div>
-    {% endif %}
-
     <form method="post" id="otpForm" autocomplete="off">
       {% include "_csrf.html" %}
       <div class="mb-4">

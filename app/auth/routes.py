@@ -16,6 +16,7 @@ import secrets
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta
+from pathlib import Path
 from urllib.parse import urlparse
 
 logger = logging.getLogger("medicore.auth")
@@ -24,6 +25,21 @@ _LOGIN_ATTEMPTS = defaultdict(list)
 _RATE_WINDOW = 15 * 60
 _RATE_MAX = 5
 _RATE_BLOCK = 15 * 60
+
+
+def _deliver_otp(email, otp_code):
+    """Simulate out-of-band OTP delivery.
+
+    A real deployment would hand this to an email/SMS provider. Here the code
+    is written to a local delivery log so it is never shown in the browser.
+    """
+    try:
+        log_path = Path(current_app.config["DATABASE_PATH"]).parent / "otp_delivery.log"
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(f"{datetime.utcnow().isoformat()} {email} {otp_code}\n")
+        logger.info("OTP dispatched out-of-band for %s", email)
+    except Exception as exc:
+        logger.warning("OTP delivery log unavailable: %s", exc)
 
 
 def _rate_key(email, ip):
@@ -52,7 +68,7 @@ def _reset(key):
 _OTP_LIFETIME = timedelta(minutes=5)
 
 
-def _issue_otp(user_id):
+def _issue_otp(user_id, email):
     """Issue a fresh 6-digit OTP, invalidating any outstanding codes first."""
     otp_code = f"{secrets.randbelow(900000) + 100000:06d}"
     expires_at = (datetime.utcnow() + _OTP_LIFETIME).isoformat()
@@ -63,6 +79,7 @@ def _issue_otp(user_id):
         (user_id, otp_code, expires_at),
     )
     db.commit()
+    _deliver_otp(email, otp_code)
     return otp_code
 
 
@@ -143,13 +160,13 @@ def login():
             has_2fa = bool(user["two_factor_enabled"]) if "two_factor_enabled" in user_keys else False
 
             if has_2fa:
-                otp_code = _issue_otp(user["id"])
+                _issue_otp(user["id"], user["email"])
 
                 from flask import session as flask_session
                 flask_session["pending_2fa_user_id"] = user["id"]
                 flask_session["pending_2fa_next"] = next_url
                 logger.info(f"Two-factor OTP generated for user '{user['email']}'.")
-                flash(f"A 2FA verification code has been issued: {otp_code} (Valid for 5 minutes).", "info")
+                flash("A one-time verification code has been sent. Please enter it to continue.", "info")
                 return redirect(url_for("auth.verify_2fa"))
 
             logger.info(f"Successful login for user '{user['email']}' (role: {user['role']}) from IP '{ip}'.")
@@ -291,26 +308,17 @@ def verify_registration():
     ip = request.remote_addr or "unknown"
     otp_key = f"regotp|{user['email']}|{ip}"
     now_str = datetime.utcnow().isoformat()
-    otp_row = db.execute(
-        "SELECT otp_code, expires_at FROM otp_codes "
-        "WHERE user_id = ? AND used = 0 AND expires_at > ? ORDER BY id DESC LIMIT 1",
-        (user_id, now_str),
-    ).fetchone()
 
     if request.method == "POST":
         if _is_rate_limited(otp_key):
             logger.warning(f"Registration OTP rate limited for user '{user['email']}' from IP '{ip}'.")
             flash("Too many failed verification attempts. Please wait 15 minutes before trying again.", "danger")
-            return render_template("auth/verify_registration.html", email=user["email"], demo_otp=None)
+            return render_template("auth/verify_registration.html", email=user["email"])
 
         code = request.form.get("otp_code", "").strip()
         if len(code) != 6 or not code.isdigit():
             flash("Please enter the 6-digit verification code.", "danger")
-            return render_template(
-                "auth/verify_registration.html",
-                email=user["email"],
-                demo_otp=otp_row["otp_code"] if otp_row else None,
-            )
+            return render_template("auth/verify_registration.html", email=user["email"])
 
         record = db.execute(
             "SELECT id FROM otp_codes WHERE user_id = ? AND otp_code = ? "
@@ -332,11 +340,7 @@ def verify_registration():
         logger.warning(f"Invalid registration OTP for user '{user['email']}' from IP '{ip}'.")
         flash("Invalid or expired verification code. Check the code or request a new one.", "danger")
 
-    return render_template(
-        "auth/verify_registration.html",
-        email=user["email"],
-        demo_otp=otp_row["otp_code"] if otp_row else None,
-    )
+    return render_template("auth/verify_registration.html", email=user["email"])
 
 
 @auth_bp.route("/resend-verification", methods=["GET", "POST"])
@@ -351,12 +355,11 @@ def resend_verification():
 
         user = get_user_by_email(email) if email else None
         if user and not user["is_active"]:
-            otp_code = _issue_otp(user["id"])
+            _issue_otp(user["id"], email)
             _record_failure(resend_key)
             flask_session["pending_registration_user_id"] = user["id"]
             logger.info(f"Registration verification code resent to '{email}'.")
-            # Demo mode: surface the code since no mail server is configured.
-            flash(f"A new verification code has been generated: {otp_code} (valid for 5 minutes).", "info")
+            flash("A new verification code has been generated. Check your email.", "info")
             return redirect(url_for("auth.verify_registration"))
 
         # Deliberately identical message whether or not the account exists.
@@ -395,14 +398,13 @@ def register():
         )
         db.commit()
 
-        otp_code = _issue_otp(user_id)
+        _issue_otp(user_id, email)
         from flask import session as flask_session
         flask_session["pending_registration_user_id"] = user_id
 
         logger.info(f"Registration OTP generated for user '{email}'.")
         flash("Account created. Verify your email address to activate it.", "success")
-        # Demo mode: no mail provider is configured, so the code is surfaced here.
-        flash(f"Your verification code is {otp_code} (valid for 5 minutes).", "info")
+        flash("A verification code has been sent to your email address.", "info")
         return redirect(url_for("auth.verify_registration"))
 
     return render_template("auth/register.html")
