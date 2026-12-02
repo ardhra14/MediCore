@@ -31,6 +31,14 @@ class Config:
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 8
 
+    # Out-of-band OTP delivery (optional). Configure these to actually email OTPs.
+    SMTP_HOST = os.environ.get("SMTP_HOST", "")
+    SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+    SMTP_USER = os.environ.get("SMTP_USER", "")
+    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+    SMTP_FROM = os.environ.get("SMTP_FROM", "no-reply@medicore.test")
+    SMTP_USE_TLS = os.environ.get("SMTP_USE_TLS", "1") == "1"
+
     # Training mode controls intentionally vulnerable behavior.
     # Enabled by default so the same URLs are exploitable on any deployment.
     TRAINING_MODE = os.environ.get("TRAINING_MODE", "1") == "1"

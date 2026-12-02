@@ -13,8 +13,10 @@ This module implements the production authentication path for MediCore.
 import hashlib
 import logging
 import secrets
+import smtplib
 import time
 from collections import defaultdict
+from email.message import EmailMessage
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
@@ -28,16 +30,42 @@ _RATE_BLOCK = 15 * 60
 
 
 def _deliver_otp(email, otp_code):
-    """Simulate out-of-band OTP delivery.
+    """Deliver an OTP out-of-band.
 
-    A real deployment would hand this to an email/SMS provider. Here the code
-    is written to a local delivery log so it is never shown in the browser.
+    If SMTP settings are configured, the code is actually emailed. Otherwise
+    it is written to a local delivery log for local demo use. The code is
+    never shown in the browser.
     """
+    host = current_app.config.get("SMTP_HOST", "")
+    user = current_app.config.get("SMTP_USER", "")
+    password = current_app.config.get("SMTP_PASSWORD", "")
+
+    if host and user and password:
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = "MediCore verification code"
+            msg["From"] = current_app.config.get("SMTP_FROM", "no-reply@medicore.test")
+            msg["To"] = email
+            msg.set_content(
+                f"Your MediCore verification code is {otp_code}. "
+                "It expires in 5 minutes and can be used once."
+            )
+            with smtplib.SMTP(host, int(current_app.config.get("SMTP_PORT", 587))) as smtp:
+                if current_app.config.get("SMTP_USE_TLS", True):
+                    smtp.starttls()
+                smtp.login(user, password)
+                smtp.send_message(msg)
+            logger.info("OTP emailed to %s", email)
+            return
+        except Exception as exc:
+            logger.warning("SMTP OTP delivery failed for %s: %s", email, exc)
+
+    # Fallback: local out-of-band log.
     try:
         log_path = Path(current_app.config["DATABASE_PATH"]).parent / "otp_delivery.log"
         with log_path.open("a", encoding="utf-8") as fh:
             fh.write(f"{datetime.utcnow().isoformat()} {email} {otp_code}\n")
-        logger.info("OTP dispatched out-of-band for %s", email)
+        logger.info("OTP written to delivery log for %s", email)
     except Exception as exc:
         logger.warning("OTP delivery log unavailable: %s", exc)
 
