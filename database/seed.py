@@ -35,7 +35,6 @@ def build():
     pw = generate_password_hash("Passw0rd!")
     users = [
         ("Ardhra", "admin@medicore.test", pw, "admin"),
-        ("Deepa Nair", "admin2@medicore.test", pw, "admin"),
         ("Dr. Siddharth Menon", "dr.siddharth@medicore.test", pw, "doctor"),
         ("Dr. Ananya Kurian", "dr.ananya@medicore.test", pw, "doctor"),
         ("Dr. Mathew Varghese", "dr.mathew@medicore.test", pw, "doctor"),
@@ -55,26 +54,26 @@ def build():
     cur.executemany(
         "INSERT INTO doctors (user_id, department_id, specialty, phone, availability) VALUES (?, ?, ?, ?, ?)",
         [
-            (3, 1, "Interventional Cardiology", "+91 94470 12041", "Mon-Fri 09:00 - 16:00"),
-            (4, 2, "Pediatric & Neonatal Care", "+91 98471 33022", "Mon-Thu 08:30 - 14:30"),
-            (5, 3, "Clinical Dermatology", "+91 98953 44094", "Wed-Fri 09:30 - 15:30"),
-            (6, 4, "General Internal Medicine", "+91 94460 77120", "Mon-Sat 10:00 - 17:00"),
+            (2, 1, "Interventional Cardiology", "+91 94470 12041", "Mon-Fri 09:00 - 16:00"),
+            (3, 2, "Pediatric & Neonatal Care", "+91 98471 33022", "Mon-Thu 08:30 - 14:30"),
+            (4, 3, "Clinical Dermatology", "+91 98953 44094", "Wed-Fri 09:30 - 15:30"),
+            (5, 4, "General Internal Medicine", "+91 94460 77120", "Mon-Sat 10:00 - 17:00"),
         ],
     )
 
     cur.executemany(
         "INSERT INTO staff (user_id, department_id, job_title, phone) VALUES (?, ?, ?, ?)",
-        [(7, 1, "Front Desk Coordinator", "+91 94471 20455")],
+        [(6, 1, "Front Desk Coordinator", "+91 94471 20455")],
     )
 
     cur.executemany(
         "INSERT INTO patients (user_id, full_name, date_of_birth, gender, phone, address, blood_group) VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
-            (8, "Eldho Paulose", "1988-04-12", "Male", "+91 98950 41230", "Panampilly Nagar, Kochi", "O+"),
-            (9, "Amina Shereen", "1995-11-02", "Female", "+91 97451 88203", "Kowdiar, Thiruvananthapuram", "A+"),
-            (10, "Karthik Namboodiri", "1974-07-23", "Male", "+91 94460 92341", "Nadakkavu, Kozhikode", "B+"),
-            (11, "Reshma Susan Cherian", "2001-01-30", "Female", "+91 98462 77019", "Devalokam, Kottayam", "AB+"),
-            (12, "Vinu Balakrishnan", "1963-09-15", "Male", "+91 94955 61840", "Chembukkavu, Thrissur", "O-"),
+            (7, "Eldho Paulose", "1988-04-12", "Male", "+91 98950 41230", "Panampilly Nagar, Kochi", "O+"),
+            (8, "Amina Shereen", "1995-11-02", "Female", "+91 97451 88203", "Kowdiar, Thiruvananthapuram", "A+"),
+            (9, "Karthik Namboodiri", "1974-07-23", "Male", "+91 94460 92341", "Nadakkavu, Kozhikode", "B+"),
+            (10, "Reshma Susan Cherian", "2001-01-30", "Female", "+91 98462 77019", "Devalokam, Kottayam", "AB+"),
+            (11, "Vinu Balakrishnan", "1963-09-15", "Male", "+91 94955 61840", "Chembukkavu, Thrissur", "O-"),
         ],
     )
 

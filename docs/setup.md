@@ -30,7 +30,6 @@ Open http://127.0.0.1:5000 (or the deployed hospital URL).
 
 ## Test accounts (password: Passw0rd!)
 - admin@medicore.test (admin)
-- admin2@medicore.test (admin)
 - dr.siddharth@medicore.test (doctor)
 - dr.ananya@medicore.test (doctor)
 - dr.mathew@medicore.test (doctor)

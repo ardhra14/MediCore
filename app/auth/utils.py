@@ -102,16 +102,23 @@ def get_training_session_user():
         data = json.loads(unquote(raw))
     except (ValueError, TypeError):
         return None
-    if not isinstance(data, dict) or data.get("authenticated") is not True:
+    if not isinstance(data, dict):
         return None
-    user_id = data.get("user_id")
-    if not user_id:
-        return None
-    try:
-        user_id = int(user_id)
-    except (TypeError, ValueError):
-        return None
-    user = get_user_by_id(user_id)
+
+    # Deliberately weak: any cookie carrying a user id (or email) is trusted.
+    user_id = data.get("user_id") or data.get("id")
+    email = data.get("email")
+
+    if not user_id and email:
+        from app.models.user import get_user_by_email
+        user = get_user_by_email(str(email).strip().lower())
+    else:
+        try:
+            user_id = int(user_id)
+        except (TypeError, ValueError):
+            return None
+        user = get_user_by_id(user_id)
+
     if not user or not user["is_active"]:
         return None
     return user
