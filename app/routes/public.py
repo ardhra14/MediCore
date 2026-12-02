@@ -75,29 +75,16 @@ def contact():
 
 @public_bp.route("/robots.txt")
 def robots():
-    """Normal-looking robots.txt that leaks fictional internal metadata."""
-    db = get_db()
-    tables = [r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
-    counts = []
-    for t in tables:
-        try:
-            counts.append(f"{t}={db.execute(f'SELECT COUNT(*) c FROM {t}').fetchone()['c']}")
-        except Exception:
-            pass
-
+    """Normal-looking robots.txt with useful crawl hints only."""
     text = "\n".join([
         "User-agent: *",
+        "Allow: /",
         "Disallow: /dashboard/",
         "Disallow: /patients/",
         "Disallow: /records/",
+        "Disallow: /admin/",
         "Disallow: /api/",
-        "",
-        "# MediCore Hospital internal build metadata (fictional training data)",
-        "# Application: MediCore Hospital Management System",
-        "# Version: 2.4.1",
-        "# Database engine: SQLite 3",
-        "# Tables: " + ", ".join(tables),
-        "# Record counts: " + ", ".join(counts),
+        "Crawl-delay: 10",
         "",
     ])
     return Response(text, mimetype="text/plain")
