@@ -29,7 +29,7 @@ python run.py
 Open http://127.0.0.1:5000 (or the deployed hospital URL).
 
 ## Test accounts (password: Passw0rd!)
-- admin@medicore.test (admin)
+- admin@medicore.test (admin) — 2FA enabled; development OTP: `123456`
 - dr.siddharth@medicore.test (doctor)
 - dr.ananya@medicore.test (doctor)
 - dr.mathew@medicore.test (doctor)

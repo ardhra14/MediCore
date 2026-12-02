@@ -1,11 +1,9 @@
-import time
-
 from flask import Blueprint, request, jsonify
 from werkzeug.security import check_password_hash
 
 from app.models.db import get_db
 from app.models.user import get_user_by_email
-from app.auth.jwt_utils import create_jwt, verify_jwt
+from app.auth.jwt_utils import create_jwt, verify_jwt, build_payload
 
 account_api_bp = Blueprint("account_api", __name__, url_prefix="/api")
 
@@ -31,16 +29,7 @@ def issue_token():
         return jsonify({"error": "Invalid credentials"}), 401
     if not user["is_active"]:
         return jsonify({"error": "Account inactive"}), 403
-    payload = {
-        "sub": user["id"],
-        "email": user["email"],
-        "name": user["full_name"],
-        "role": user["role"],
-        "isAdmin": user["role"] == "admin",
-        "iat": int(time.time()),
-        "exp": int(time.time()) + 86400,
-    }
-    token = create_jwt(payload, alg="HS256")
+    token = create_jwt(build_payload(user), alg="HS256")
     return jsonify({"access_token": token, "token_type": "Bearer"})
 
 

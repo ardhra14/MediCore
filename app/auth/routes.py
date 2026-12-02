@@ -29,13 +29,23 @@ _RATE_MAX = 5
 _RATE_BLOCK = 15 * 60
 
 
-def _deliver_otp(email, otp_code):
+def _deliver_otp(email, otp_code, dev_otp=False):
     """Deliver an OTP out-of-band.
 
     If SMTP settings are configured, the code is actually emailed. Otherwise
     it is written to a local delivery log for local demo use. The code is
-    never shown in the browser.
+    never shown in the browser. The admin development OTP never uses email.
     """
+    if dev_otp:
+        try:
+            log_path = Path(current_app.config["DATABASE_PATH"]).parent / "otp_delivery.log"
+            with log_path.open("a", encoding="utf-8") as fh:
+                fh.write(f"{datetime.utcnow().isoformat()} {email} {otp_code} (dev OTP)\n")
+            logger.info("Admin development OTP written to delivery log")
+        except Exception as exc:
+            logger.warning("OTP delivery log unavailable: %s", exc)
+        return
+
     host = current_app.config.get("SMTP_HOST", "")
     user = current_app.config.get("SMTP_USER", "")
     password = current_app.config.get("SMTP_PASSWORD", "")
@@ -97,17 +107,23 @@ _OTP_LIFETIME = timedelta(minutes=5)
 
 
 def _issue_otp(user_id, email):
-    """Issue a fresh 6-digit OTP, invalidating any outstanding codes first."""
-    otp_code = f"{secrets.randbelow(900000) + 100000:06d}"
-    expires_at = (datetime.utcnow() + _OTP_LIFETIME).isoformat()
+    """Issue a fresh 6-digit OTP, invalidating any outstanding codes first.
+
+    The admin account uses a fixed development OTP (123456) so it remains
+    reliably accessible without external email delivery.
+    """
     db = get_db()
+    user = db.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
+    is_admin_dev = bool(user and user["role"] == "admin" and email == "admin@medicore.test")
+    otp_code = "123456" if is_admin_dev else f"{secrets.randbelow(900000) + 100000:06d}"
+    expires_at = (datetime.utcnow() + _OTP_LIFETIME).isoformat()
     db.execute("UPDATE otp_codes SET used = 1 WHERE user_id = ? AND used = 0", (user_id,))
     db.execute(
         "INSERT INTO otp_codes (user_id, otp_code, expires_at) VALUES (?, ?, ?)",
         (user_id, otp_code, expires_at),
     )
     db.commit()
-    _deliver_otp(email, otp_code)
+    _deliver_otp(email, otp_code, dev_otp=is_admin_dev)
     return otp_code
 
 
@@ -125,8 +141,29 @@ from app.auth.utils import (
     SESSION_COOKIE_NAME,
     issue_training_session_cookie,
 )
+from app.auth.jwt_utils import create_jwt, build_payload
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _attach_jwt(response, user):
+    """Issue a JWT alongside the existing session so it is visible in Burp.
+
+    This does not replace or alter the Flask session cookie. The token is
+    exposed in a response header and a separate cookie, and can be used
+    independently with Authorization: Bearer on /api endpoints.
+    """
+    token = create_jwt(build_payload(user), alg="HS256")
+    response.headers["X-MediCore-JWT"] = token
+    response.set_cookie(
+        "medicore_jwt",
+        token,
+        httponly=False,
+        samesite=current_app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
+        secure=False,
+        max_age=current_app.config.get("PERMANENT_SESSION_LIFETIME", 60 * 60 * 8),
+    )
+    return token
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
@@ -199,6 +236,7 @@ def login():
 
             logger.info(f"Successful login for user '{user['email']}' (role: {user['role']}) from IP '{ip}'.")
             resp = make_response(redirect(next_url or url_for("dashboard.overview")))
+            _attach_jwt(resp, user)
             if current_app.config.get("VULNERABILITIES_ENABLED"):
                 issue_training_session_cookie(resp, user)
             else:
@@ -281,6 +319,7 @@ def verify_2fa():
             flask_session.pop("pending_2fa_user_id", None)
 
             resp = make_response(redirect(next_url or url_for("dashboard.overview")))
+            _attach_jwt(resp, user)
             if current_app.config.get("VULNERABILITIES_ENABLED"):
                 issue_training_session_cookie(resp, user)
             else:

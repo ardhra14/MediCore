@@ -50,6 +50,8 @@ def build():
         "INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)",
         users,
     )
+    # Admin-only 2FA with fixed development OTP 123456.
+    cur.execute("UPDATE users SET two_factor_enabled = 1 WHERE email = 'admin@medicore.test'")
 
     cur.executemany(
         "INSERT INTO doctors (user_id, department_id, specialty, phone, availability) VALUES (?, ?, ?, ?, ?)",

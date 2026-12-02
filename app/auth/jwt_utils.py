@@ -9,6 +9,20 @@ JWT_SECRET = "medicore-local-training-jwt-secret-2026"
 JWT_ALG = "HS256"
 
 
+def build_payload(user):
+    """Build standard JWT claims for an authenticated MediCore user."""
+    now = int(time.time())
+    return {
+        "sub": user["id"],
+        "email": user["email"],
+        "name": user["full_name"],
+        "role": user["role"],
+        "isAdmin": user["role"] == "admin",
+        "iat": now,
+        "exp": now + 86400,
+    }
+
+
 def _b64url_encode(data):
     return base64.urlsafe_b64encode(data).decode("utf-8").rstrip("=")
 
