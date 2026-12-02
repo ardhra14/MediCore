@@ -146,6 +146,18 @@ from app.auth.jwt_utils import create_jwt, build_payload
 auth_bp = Blueprint("auth", __name__)
 
 
+@auth_bp.after_request
+def _no_store_auth_responses(response):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+
+def _clear_jwt_cookie(response):
+    response.delete_cookie("medicore_jwt", path="/")
+    return response
+
+
 def _attach_jwt(response, user):
     """Issue a JWT alongside the existing session so it is visible in Burp.
 
@@ -185,6 +197,7 @@ def login():
             resp = make_response(render_template("auth/login.html"))
             if prev_token:
                 resp.delete_cookie(SESSION_COOKIE_NAME)
+            _clear_jwt_cookie(resp)
             return resp
 
         # Check server-side rate limiting
@@ -194,6 +207,7 @@ def login():
             resp = make_response(render_template("auth/login.html", locked=True))
             if prev_token:
                 resp.delete_cookie(SESSION_COOKIE_NAME)
+            _clear_jwt_cookie(resp)
             return resp
 
         # Query user strictly from the database
@@ -216,6 +230,7 @@ def login():
                 resp = make_response(render_template("auth/login.html"))
                 if prev_token:
                     resp.delete_cookie(SESSION_COOKIE_NAME)
+                _clear_jwt_cookie(resp)
                 return resp
 
             _reset(key)
@@ -235,7 +250,9 @@ def login():
                 flask_session["pending_2fa_next"] = next_url
                 logger.info(f"Two-factor OTP generated for user '{user['email']}'.")
                 flash("A one-time verification code has been sent. Please enter it to continue.", "info")
-                return redirect(url_for("auth.verify_2fa"))
+                challenge_resp = make_response(redirect(url_for("auth.verify_2fa")))
+                _clear_jwt_cookie(challenge_resp)
+                return challenge_resp
 
             logger.info(f"Successful login for user '{user['email']}' (role: {user['role']}) from IP '{ip}'.")
             resp = make_response(redirect(next_url or url_for("dashboard.overview")))
@@ -262,6 +279,7 @@ def login():
         resp = make_response(render_template("auth/login.html"))
         if prev_token:
             resp.delete_cookie(SESSION_COOKIE_NAME)
+        _clear_jwt_cookie(resp)
         return resp
 
     # GET request: redirect only if user is already authenticated
@@ -489,6 +507,7 @@ def logout():
         revoke_session(token)
     resp = make_response(redirect(url_for("public.landing")))
     resp.delete_cookie(SESSION_COOKIE_NAME)
+    _clear_jwt_cookie(resp)
     flash("You have been signed out.", "success")
     return resp
 

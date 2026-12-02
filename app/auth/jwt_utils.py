@@ -10,9 +10,11 @@ JWT_ALG = "HS256"
 
 
 def build_payload(user):
-    """Build a deliberately short, easy-to-modify JWT payload."""
+    """Build JWT claims from the authenticated database account only."""
     return {
         "sub": user["id"],
+        "username": user["email"],
+        "role": user["role"],
         "admin": user["role"] == "admin",
     }
 
