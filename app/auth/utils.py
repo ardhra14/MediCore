@@ -7,6 +7,7 @@ portal. In production/secure mode high-entropy server-side sessions are used.
 """
 import json
 import secrets
+from urllib.parse import quote, unquote
 from datetime import datetime, timedelta
 from functools import wraps
 
@@ -79,7 +80,9 @@ def issue_training_session_cookie(response, user):
         "role": user["role"],
         "authenticated": True,
     }
-    cookie_value = json.dumps(payload, separators=(",", ":"))
+    # URL-encode the JSON so browsers store a clean cookie value without
+    # quoting/escaping issues, while remaining readable after decoding.
+    cookie_value = quote(json.dumps(payload, separators=(",", ":")))
     response.set_cookie(
         SESSION_COOKIE_NAME,
         cookie_value,
@@ -96,7 +99,7 @@ def get_training_session_user():
     if not raw:
         return None
     try:
-        data = json.loads(raw)
+        data = json.loads(unquote(raw))
     except (ValueError, TypeError):
         return None
     if not isinstance(data, dict) or data.get("authenticated") is not True:

@@ -50,7 +50,14 @@ def account_profile():
     payload, status = verify_jwt(token)
     if not payload:
         return jsonify({"error": "Unauthorized", "detail": status}), 401
-    return jsonify({"account": payload, "verification": status})
+    result = {"account": payload, "verification": status}
+    if payload.get("isAdmin") is True or payload.get("role") == "admin":
+        result["access"] = "GRANTED - Administrative Account Console"
+        result["facility_metadata"] = {
+            "internal_reference": "MEDICORE-KL-0914",
+            "records_bucket": "patient-records-local",
+        }
+    return jsonify(result)
 
 
 @account_api_bp.route("/account/admin", methods=["GET"])
