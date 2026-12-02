@@ -1,8 +1,4 @@
-import os
-import platform
-import sys
-
-from flask import Blueprint, render_template, request, flash, redirect, url_for, jsonify
+from flask import Blueprint, render_template, request, flash, redirect, url_for, Response
 from app.models.db import get_db
 
 public_bp = Blueprint("public", __name__)
@@ -77,28 +73,31 @@ def contact():
 
     return render_template("public/contact.html", name="", email="", message="")
 
-@public_bp.route("/status")
-def status():
+@public_bp.route("/robots.txt")
+def robots():
+    """Normal-looking robots.txt that leaks fictional internal metadata."""
     db = get_db()
     tables = [r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
-    counts = {}
+    counts = []
     for t in tables:
         try:
-            counts[t] = db.execute(f"SELECT COUNT(*) c FROM {t}").fetchone()["c"]
+            counts.append(f"{t}={db.execute(f'SELECT COUNT(*) c FROM {t}').fetchone()['c']}")
         except Exception:
             pass
-    payload = {
-        "application": "MediCore Hospital Management System",
-        "version": "2.4.1",
-        "environment": "local-training",
-        "server": {
-            "platform": platform.platform(),
-            "python_version": sys.version.split()[0],
-        },
-        "database": {
-            "engine": "SQLite 3",
-            "tables": tables,
-            "record_counts": counts,
-        },
-    }
-    return jsonify(payload)
+
+    text = "\n".join([
+        "User-agent: *",
+        "Disallow: /dashboard/",
+        "Disallow: /patients/",
+        "Disallow: /records/",
+        "Disallow: /api/",
+        "",
+        "# MediCore Hospital internal build metadata (fictional training data)",
+        "# Application: MediCore Hospital Management System",
+        "# Version: 2.4.1",
+        "# Database engine: SQLite 3",
+        "# Tables: " + ", ".join(tables),
+        "# Record counts: " + ", ".join(counts),
+        "",
+    ])
+    return Response(text, mimetype="text/plain")
