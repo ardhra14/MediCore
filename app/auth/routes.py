@@ -458,8 +458,9 @@ def register():
         user_id = create_user(
             full_name, email, generate_password_hash(password), role="patient", is_active=0
         )
-
+        # New registrations never receive 2FA; it remains admin-only.
         db = get_db()
+        db.execute("UPDATE users SET two_factor_enabled = 0 WHERE id = ?", (user_id,))
         db.execute(
             "INSERT INTO patients (user_id, full_name) VALUES (?, ?)", (user_id, full_name)
         )
