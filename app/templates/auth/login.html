@@ -33,14 +33,14 @@
         </div>
       </div>
 
-      <button class="btn-primary-brand w-100 py-2 mb-3" type="submit">
-        <i class="bi bi-box-arrow-in-right"></i> Sign In to Portal
+      <button class="btn-login mb-3" type="submit">
+        <i class="bi bi-box-arrow-in-right"></i> Sign In
       </button>
     </form>
 
     <div class="d-flex justify-content-between align-items-center text-muted small pt-2 border-top">
       <span>Need an account?</span>
-      <a href="{{ url_for('auth.register') }}" class="fw-medium text-teal">Register as Patient</a>
+      <a href="{{ url_for('auth.register') }}" class="fw-medium text-teal">Registration</a>
     </div>
     <div class="text-center text-muted small mt-2">
       <a href="{{ url_for('auth.resend_verification') }}" class="text-secondary text-decoration-none">
