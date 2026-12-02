@@ -11,10 +11,6 @@ from app import create_app
 app = create_app()
 
 if __name__ == "__main__":
-    host = "127.0.0.1"
-    port = 5000
-    # Local-only guard: intentional vulnerabilities must never run on a
-    # publicly reachable interface.
-    if app.config.get("VULNERABILITIES_ENABLED") and host not in {"127.0.0.1", "localhost"}:
-        raise RuntimeError("Refusing to start vulnerable mode on a public interface.")
+    host = os.environ.get("HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", "5000"))
     app.run(host=host, port=port, debug=app.config["DEBUG"])

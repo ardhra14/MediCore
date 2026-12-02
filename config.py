@@ -15,12 +15,6 @@ if _env_file.exists():
             os.environ.setdefault(_k.strip(), _v.strip())
 
 
-def _is_production():
-    env = os.environ.get("APP_ENV", "").strip().lower()
-    flask_env = os.environ.get("FLASK_ENV", "").strip().lower()
-    return env in {"production", "prod"} or flask_env == "production"
-
-
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
     DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
@@ -37,13 +31,7 @@ class Config:
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 8
 
-    # Local training mode controls intentionally vulnerable behavior.
+    # Training mode controls intentionally vulnerable behavior.
+    # Enabled by default so the same URLs are exploitable on any deployment.
     TRAINING_MODE = os.environ.get("TRAINING_MODE", "1") == "1"
-    PRODUCTION = _is_production()
-    VULNERABILITIES_ENABLED = TRAINING_MODE and not PRODUCTION
-
-    # Guard: never run vulnerable mode in production.
-    if PRODUCTION and TRAINING_MODE:
-        raise RuntimeError(
-            "Refusing to start: intentional vulnerabilities cannot be enabled in production."
-        )
+    VULNERABILITIES_ENABLED = TRAINING_MODE

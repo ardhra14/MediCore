@@ -1,13 +1,13 @@
 # Secure Configuration
 
+Vulnerable behavior is enabled by default so the listed vulnerabilities work on any hosted URL.
+
 To disable intentional vulnerabilities:
-- Set `TRAINING_MODE=0` in `.env`, or
-- Set `APP_ENV=production` (or `FLASK_ENV=production`).
+- Set `TRAINING_MODE=0` in `.env` or as a host environment variable.
 
 In secure mode:
-- Vulnerabilities are disabled.
-- Application refuses to start in production with training mode enabled.
-- run.py binds to localhost only.
+- The weak cookie/session hijacking path is disabled.
+- The 2FA bypass header is ignored.
+- JWT verification still demonstrates its weakness unless the code is patched; use TRAINING_MODE only on systems you own.
 
-Production deployment should use a strong SECRET_KEY, HTTPS (SESSION_COOKIE_SECURE=1), and DEBUG=0.
-```
+For a production hospital deployment, patch the vulnerable code paths and use a strong SECRET_KEY, HTTPS, and DEBUG=0.
