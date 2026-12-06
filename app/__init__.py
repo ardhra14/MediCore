@@ -6,6 +6,7 @@ from config import Config
 def create_app(config_object=Config):
     app = Flask(__name__)
     app.config.from_object(config_object)
+    app.config["VULNERABILITIES_ENABLED"] = bool(app.config.get("TRAINING_MODE", False))
 
     from app.models.db import init_app as init_db, init_database
     init_db(app)
