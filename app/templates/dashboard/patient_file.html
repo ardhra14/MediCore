@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Patient File — MediCore{% endblock %}
+{% block page_title %}Confidential Patient File{% endblock %}
+{% block content %}
+<div class="card-surface">
+  <h5 class="card-header-title mb-3">Confidential Patient File</h5>
+  <p class="text-muted">This file is intended for administrative staff only.</p>
+  <ul class="list-group list-group-flush small">
+    <li class="list-group-item px-0">Internal reference: MEDICORE-KL-0914</li>
+    <li class="list-group-item px-0">Record set: Eldho Paulose, Amina Shereen, Karthik Namboodiri</li>
+    <li class="list-group-item px-0">Access level: Administrative</li>
+  </ul>
+  <a href="{{ url_for('dashboard.overview') }}" class="btn btn-outline-primary mt-3">Back to dashboard</a>
+</div>
+{% endblock %}
