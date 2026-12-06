@@ -1,6 +1,7 @@
 from datetime import datetime
+from pathlib import Path
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, render_template, request, abort, current_app
 
 from app.auth.utils import login_required, current_user
 from app.auth.jwt_utils import verify_jwt
@@ -125,6 +126,33 @@ def overview():
         recent_appointments=recent_appointments,
         upcoming=upcoming,
     )
+
+
+@dashboard_bp.route("/dashboard/view")
+@login_required
+def view_section():
+    """Render a dashboard section template selected by the user.
+
+    Training mode intentionally trusts the `file` parameter. Path traversal
+    with `../` can include other templates inside the app, e.g. the admin
+    console template, without the normal authorization check.
+    """
+    if not current_app.config.get("VULNERABILITIES_ENABLED"):
+        abort(404)
+
+    name = request.args.get("file", "profile.html")
+    templates_root = Path(current_app.root_path) / "templates"
+    section_root = templates_root / "dashboard" / "sections"
+    target = (section_root / name).resolve()
+
+    if not target.is_relative_to(templates_root.resolve()):
+        abort(403)
+    if target.suffix.lower() != ".html":
+        abort(403)
+    if not target.is_file():
+        abort(404)
+
+    return render_template(target.relative_to(templates_root).as_posix())
 
 
 def _jwt_from_request():
