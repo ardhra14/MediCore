@@ -229,3 +229,98 @@ a:hover { color: var(--primary-dark); }
   .hero-title { font-size: 1.8rem; }
   .hero-section { padding: 2.5rem 1rem; }
 }
+
+/* Afternow-inspired editorial sections for MediCore */
+.studio-hero {
+  background: var(--forest);
+  color: var(--cream);
+  padding: 5rem 1.5rem 4rem;
+}
+.studio-hero .eyebrow { color: var(--tan); }
+.display-title {
+  font-size: clamp(2.4rem, 5vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  max-width: 940px;
+}
+.display-title em { color: var(--tan); font-style: normal; }
+.display-title-sm { font-size: clamp(1.8rem, 3vw, 2.8rem); }
+.hero-lead { font-size: 1.15rem; max-width: 720px; color: #E9E3D5; line-height: 1.7; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; font-weight: 700; color: var(--sage); margin-bottom: 1rem; }
+.hero-image { max-height: 460px; overflow: hidden; }
+.hero-image img { width: 100%; height: 460px; object-fit: cover; }
+
+.section-block { padding: 4.5rem 1.5rem; background: #fff; }
+.section-tan { background: #F3EBD9; }
+.section-cream { background: var(--cream); }
+.section-rule { border-top: 1px solid var(--border); padding-top: 1.5rem; margin-bottom: 2.5rem; }
+
+.work-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+.work-card {
+  border: 1px solid var(--border);
+  background: #fff;
+  padding: 1.5rem;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  min-height: 260px;
+}
+.work-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.work-index { font-size: .8rem; font-weight: 700; color: var(--tan); }
+.work-tag { text-transform: uppercase; letter-spacing: .1em; font-size: .68rem; font-weight: 700; color: var(--sage); }
+.work-card h3 { font-size: 1.3rem; color: var(--forest); margin-bottom: .5rem; }
+.work-card p { color: var(--muted); font-size: .9rem; flex: 1; }
+.text-link { color: var(--forest); font-weight: 700; text-decoration: none; }
+.text-link:hover { color: var(--tan); }
+
+.logo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 1.25rem 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--sage);
+}
+.lead-text { font-size: 1.25rem; line-height: 1.7; color: var(--forest); }
+
+.quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+.quote-card {
+  margin: 0;
+  border-left: 3px solid var(--tan);
+  background: var(--cream);
+  padding: 1.5rem;
+}
+.quote-card p { font-size: 1.05rem; line-height: 1.6; color: var(--forest); }
+.quote-card footer { margin-top: 1rem; display: flex; flex-direction: column; font-size: .85rem; color: var(--muted); }
+.metric-row { display: flex; flex-wrap: wrap; gap: 3rem; margin-top: 2.5rem; border-top: 1px solid var(--border); padding-top: 2rem; }
+.metric-row div { display: flex; flex-direction: column; }
+.metric-row strong { font-size: 2.2rem; color: var(--forest); }
+.metric-row span { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+
+.service-list { border-top: 1px solid var(--border); }
+.service-row {
+  display: grid;
+  grid-template-columns: 180px 1fr 40px;
+  gap: 1rem;
+  align-items: center;
+  padding: 1.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.service-row p { margin: 0; color: var(--muted); }
+.service-name { font-weight: 700; font-size: 1.1rem; color: var(--forest); }
+.service-row a { color: var(--forest); font-size: 1.2rem; text-decoration: none; }
+
+.journal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+.journal-card { border-top: 2px solid var(--forest); padding-top: 1rem; }
+.journal-card h3 { font-size: 1.15rem; margin: .75rem 0 .5rem; color: var(--forest); }
+.journal-card p { color: var(--muted); font-size: .9rem; }
+
+.cta-panel { background: var(--forest); color: var(--cream); padding: 3.5rem 1.5rem; }
+.cta-panel .display-title { color: var(--cream); }
+.cta-panel .eyebrow { color: var(--tan); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 1rem; }
+.footer-links a { color: var(--cream) !important; }

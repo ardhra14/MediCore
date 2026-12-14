@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% block title %}MediCore Hospital — Care You Can Trust{% endblock %}
+{% block title %}MediCore Hospital — Care you can trust{% endblock %}
 {% block public_content %}
+
 <nav class="public-nav" aria-label="Main navigation">
   <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center">
     <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
@@ -11,99 +12,181 @@
     <a href="{{ url_for('public.departments') }}">Departments</a>
     <a href="{{ url_for('public.doctors') }}">Doctors</a>
     <a href="{{ url_for('public.contact') }}">Contact</a>
-    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Login</a>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary">Registration</a>
+    <a href="{{ url_for('auth.login') }}">Login</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Registration</a>
   </div>
 </nav>
 
-<section class="hero-section">
+<section class="studio-hero">
   <div class="container">
-    <div class="row align-items-center g-4">
-      <div class="col-lg-6">
-        <h1 class="hero-title">Care you can trust.</h1>
-        <p class="hero-subtitle mt-3">MediCore is a small hospital in Kochi offering cardiology and pediatric care. Book appointments, review your health records and stay connected with your doctors.</p>
-        <div class="mt-4 d-flex gap-2 flex-wrap">
-          <a href="{{ url_for('auth.login') }}" class="btn btn-login">Sign In</a>
-          <a href="{{ url_for('public.about') }}" class="btn btn-secondary-brand">About the Hospital</a>
-        </div>
-        <div class="row mt-4 g-3">
-          <div class="col-4"><div class="fw-bold fs-4" style="color:var(--forest)">{{ total_patients or 3 }}</div><div class="small text-muted">Patients</div></div>
-          <div class="col-4"><div class="fw-bold fs-4" style="color:var(--forest)">{{ total_doctors or 2 }}</div><div class="small text-muted">Doctors</div></div>
-          <div class="col-4"><div class="fw-bold fs-4" style="color:var(--forest)">{{ total_depts or 2 }}</div><div class="small text-muted">Departments</div></div>
-        </div>
-      </div>
-      <div class="col-lg-6">
-        <img src="{{ url_for('static', filename='images/hospital_entrance.png') }}" alt="MediCore Hospital entrance" class="img-fluid rounded shadow">
-      </div>
+    <p class="eyebrow">Kochi, Kerala &middot; Hospital &amp; outpatient care</p>
+    <h1 class="display-title">Partners in your <em>care</em> journey.</h1>
+    <p class="hero-lead">
+      MediCore brings together experienced doctors, clear appointments and accessible health records —
+      so every step of your care feels considered, calm and connected.
+    </p>
+    <div class="d-flex flex-wrap gap-3 mt-4">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-login" style="width:auto">Book an appointment</a>
+      <a href="{{ url_for('public.about') }}" class="btn btn-outline-light">About the hospital</a>
+    </div>
+    <div class="hero-image mt-5">
+      <img src="{{ url_for('static', filename='images/hospital_entrance.png') }}" alt="MediCore Hospital entrance" class="img-fluid rounded">
     </div>
   </div>
 </section>
 
-<section class="py-5 bg-white">
+<section class="section-block">
   <div class="container">
-    <h2 class="section-title text-center mb-4">Departments</h2>
-    <div class="row g-4">
+    <div class="section-rule">
+      <p class="eyebrow">Departments</p>
+      <h2 class="display-title display-title-sm">Care shaped around real needs.</h2>
+    </div>
+    <div class="work-grid">
       {% for d in departments %}
-      <div class="col-md-6">
-        <div class="card-surface h-100">
-          <h5 class="text-primary">{{ d.name }}</h5>
-          <p class="text-muted">{{ d.description }}</p>
+      <article class="work-card">
+        <div class="work-card-top">
+          <span class="work-index">0{{ loop.index }}</span>
+          <span class="work-tag">Department</span>
         </div>
-      </div>
+        <h3>{{ d.name }}</h3>
+        <p>{{ d.description }}</p>
+        <a href="{{ url_for('public.departments') }}" class="text-link">Explore department <i class="bi bi-arrow-right"></i></a>
+      </article>
       {% endfor %}
     </div>
   </div>
 </section>
 
-<section class="py-5">
+<section class="section-block section-tan">
   <div class="container">
-    <div class="row align-items-center g-4">
+    <div class="section-rule">
+      <p class="eyebrow">Our doctors</p>
+      <h2 class="display-title display-title-sm">The people behind the care.</h2>
+    </div>
+    <div class="logo-strip">
+      <span>Dr. Siddharth Menon</span>
+      <span>Dr. Ananya Kurian</span>
+      <span>Dr. Mathew Varghese</span>
+      <span>Dr. Fathima Beevi</span>
+    </div>
+    <div class="row g-4 align-items-center mt-4">
       <div class="col-lg-6">
-        <img src="{{ url_for('static', filename='images/clinic_consultation.png') }}" alt="Doctor consulting with a patient at MediCore" class="img-fluid rounded shadow">
+        <img src="{{ url_for('static', filename='images/clinic_consultation.png') }}" alt="Doctor consulting with a patient" class="img-fluid rounded">
       </div>
       <div class="col-lg-6">
-        <h2 class="section-title">Our Doctors</h2>
-        <p class="text-muted">Meet the specialists who care for our patients.</p>
-        <a href="{{ url_for('public.doctors') }}" class="btn btn-outline-primary">View Our Doctors</a>
+        <p class="lead-text">
+          Our specialists take time to listen, explain and involve you in decisions about your health.
+        </p>
+        <a href="{{ url_for('public.doctors') }}" class="btn btn-outline-primary">Meet our doctors</a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="py-5 bg-white">
+<section class="section-block">
   <div class="container">
-    <h2 class="section-title text-center mb-4">Healthcare Services</h2>
-    <div class="row g-4">
-      <div class="col-md-4">
-        <div class="card-surface h-100 text-center">
-          <i class="bi bi-calendar2-check fs-2 text-primary"></i>
-          <h5 class="mt-2">Appointments</h5>
-          <p class="text-muted small">Schedule a consultation with our doctors.</p>
-        </div>
+    <div class="section-rule">
+      <p class="eyebrow">Patient voices</p>
+      <h2 class="display-title display-title-sm">What our patients say.</h2>
+    </div>
+    <div class="quote-grid">
+      <blockquote class="quote-card">
+        <p>&ldquo;The team explained everything clearly. I never felt rushed, and my follow-up was easy to book.&rdquo;</p>
+        <footer><strong>Eldho P.</strong><span>Patient, Cardiology</span></footer>
+      </blockquote>
+      <blockquote class="quote-card">
+        <p>&ldquo;The pediatric team made my child feel comfortable. The whole visit was calm and well organised.&rdquo;</p>
+        <footer><strong>Amina S.</strong><span>Parent, Pediatrics</span></footer>
+      </blockquote>
+    </div>
+    <div class="metric-row">
+      <div><strong>{{ total_doctors or 4 }}</strong><span>Specialist doctors</span></div>
+      <div><strong>{{ total_depts or 4 }}</strong><span>Clinical departments</span></div>
+      <div><strong>{{ total_patients or 5 }}</strong><span>Registered patients</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block section-cream">
+  <div class="container">
+    <div class="section-rule">
+      <p class="eyebrow">Services</p>
+      <h2 class="display-title display-title-sm">One team, connected care.</h2>
+    </div>
+    <div class="service-list">
+      <div class="service-row">
+        <span class="service-name">Cardiology</span>
+        <p>Heart checks, ECG reviews and continuing cardiac care.</p>
+        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
       </div>
-      <div class="col-md-4">
-        <div class="card-surface h-100 text-center">
-          <i class="bi bi-file-earmark-medical fs-2 text-primary"></i>
-          <h5 class="mt-2">Medical Records</h5>
-          <p class="text-muted small">View your prescriptions and visit history.</p>
-        </div>
+      <div class="service-row">
+        <span class="service-name">Pediatrics</span>
+        <p>Child wellness, development reviews and newborn care.</p>
+        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
       </div>
-      <div class="col-md-4">
-        <div class="card-surface h-100 text-center">
-          <i class="bi bi-telephone fs-2 text-primary"></i>
-          <h5 class="mt-2">Contact</h5>
-          <p class="text-muted small">Reach our care team in Kochi, Kerala.</p>
-        </div>
+      <div class="service-row">
+        <span class="service-name">Dermatology</span>
+        <p>Skin, hair and nail consultations with practical guidance.</p>
+        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
+      </div>
+      <div class="service-row">
+        <span class="service-name">General Medicine</span>
+        <p>Primary adult healthcare and preventive checkups.</p>
+        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
       </div>
     </div>
   </div>
 </section>
 
-<footer class="footer text-center">
+<section class="section-block">
   <div class="container">
-    <p class="mb-1 fw-semibold">MediCore Hospital</p>
-    <p class="mb-0">Kochi, Kerala, India &middot; &copy; 2026 MediCore Healthcare Systems</p>
+    <div class="section-rule">
+      <p class="eyebrow">Health notes</p>
+      <h2 class="display-title display-title-sm">Useful reading from our team.</h2>
+    </div>
+    <div class="journal-grid">
+      <article class="journal-card">
+        <span class="work-tag">Cardiology</span>
+        <h3>Understanding your ECG</h3>
+        <p>A short guide to what a routine heart test can tell you.</p>
+      </article>
+      <article class="journal-card">
+        <span class="work-tag">Pediatrics</span>
+        <h3>Your child's first checkup</h3>
+        <p>What to expect and how to prepare for a calm visit.</p>
+      </article>
+      <article class="journal-card">
+        <span class="work-tag">General</span>
+        <h3>Preventive health habits</h3>
+        <p>Small everyday steps that support long-term wellbeing.</p>
+      </article>
+    </div>
+  </div>
+</section>
 
+<section class="cta-panel">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <p class="eyebrow mb-1">Ready when you are</p>
+      <h2 class="display-title display-title-sm mb-0">Let's take the next step together.</h2>
+    </div>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-login" style="width:auto">Book an appointment</a>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container d-flex flex-wrap justify-content-between gap-3">
+    <div>
+      <p class="mb-1 fw-semibold">MediCore Hospital</p>
+      <p class="mb-0">Kochi, Kerala, India &middot; &copy; 2026 MediCore Healthcare Systems</p>
+    </div>
+    <div class="footer-links">
+      <a href="{{ url_for('public.about') }}">About</a>
+      <a href="{{ url_for('public.contact') }}">Contact</a>
+      <a href="{{ url_for('auth.login') }}">Login</a>
+      <a href="{{ url_for('auth.register') }}">Registration</a>
+    </div>
   </div>
 </footer>
+
 {% endblock %}
