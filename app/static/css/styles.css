@@ -324,3 +324,34 @@ a:hover { color: var(--primary-dark); }
 .cta-panel .eyebrow { color: var(--tan); }
 .footer-links { display: flex; flex-wrap: wrap; gap: 1rem; }
 .footer-links a { color: var(--cream) !important; }
+
+/* Scroll reveal + image interaction */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .7s ease var(--reveal-delay, 0ms), transform .7s cubic-bezier(.2,.7,.2,1) var(--reveal-delay, 0ms);
+}
+.reveal.is-visible { opacity: 1; transform: none; }
+
+.tilt-image {
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.015);
+  transition: transform .25s ease, box-shadow .25s ease;
+  will-change: transform;
+}
+.reveal-image:hover .tilt-image {
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.06);
+  box-shadow: 0 18px 40px rgba(30, 59, 47, .18);
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.studio-hero .hero-image .tilt-image { animation: heroFloat 7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .tilt-image { transform: none !important; animation: none !important; transition: none !important; }
+}
