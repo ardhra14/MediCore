@@ -1,16 +1,32 @@
 {% extends "base.html" %}
 {% block title %}Our Doctors — MediCore Hospital{% endblock %}
 {% block public_content %}
+<nav class="public-nav" aria-label="Main navigation">
+  <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center text-decoration-none">
+    <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
+    <strong class="ms-2 text-primary">MediCore Hospital</strong>
+  </a>
+  <div class="links">
+    <a href="{{ url_for('public.about') }}"><i class="bi bi-info-circle me-1"></i>About</a>
+    <a href="{{ url_for('public.departments') }}"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
+    <a href="{{ url_for('public.doctors') }}"><i class="bi bi-heart-pulse me-1"></i>Doctors</a>
+    <a href="{{ url_for('public.contact') }}"><i class="bi bi-telephone me-1"></i>Contact</a>
+    <a href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary"><i class="bi bi-person-plus me-1"></i>Registration</a>
+  </div>
+</nav>
+
 <div class="container py-5">
+  <p class="eyebrow"><i class="bi bi-people me-1"></i>Our clinical team</p>
   <h1 class="section-title mb-4">Our Doctors</h1>
   <div class="row g-4">
     {% for doc in doctors %}
     <div class="col-md-6">
       <div class="card-surface h-100">
-        <h5 class="text-primary">{{ doc.full_name }}</h5>
-        <p class="mb-1"><strong>Specialty:</strong> {{ doc.specialty or 'General' }}</p>
-        <p class="mb-1"><strong>Department:</strong> {{ doc.department_name or 'General' }}</p>
-        <p class="text-muted small mb-0">{{ doc.availability or '' }}</p>
+        <h5 class="text-primary"><i class="bi bi-person-badge me-2"></i>{{ doc.full_name }}</h5>
+        <p class="mb-1"><i class="bi bi-heart-pulse me-1 text-muted"></i><strong>Specialty:</strong> {{ doc.specialty or 'General' }}</p>
+        <p class="mb-1"><i class="bi bi-diagram-3 me-1 text-muted"></i><strong>Department:</strong> {{ doc.department_name or 'General' }}</p>
+        <p class="text-muted small mb-0"><i class="bi bi-clock me-1"></i>{{ doc.availability or '' }}</p>
       </div>
     </div>
     {% endfor %}

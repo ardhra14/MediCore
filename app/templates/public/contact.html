@@ -6,12 +6,12 @@
     <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
   </a>
   <div class="links">
-    <a href="{{ url_for('public.about') }}">About</a>
-    <a href="{{ url_for('public.departments') }}">Departments</a>
-    <a href="{{ url_for('public.doctors') }}">Doctors</a>
-    <a href="{{ url_for('public.contact') }}" class="fw-bold text-teal">Contact</a>
-    <a href="{{ url_for('auth.login') }}">Login</a>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary">Registration</a>
+    <a href="{{ url_for('public.about') }}"><i class="bi bi-info-circle me-1"></i>About</a>
+    <a href="{{ url_for('public.departments') }}"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
+    <a href="{{ url_for('public.doctors') }}"><i class="bi bi-heart-pulse me-1"></i>Doctors</a>
+    <a href="{{ url_for('public.contact') }}" class="fw-bold text-teal"><i class="bi bi-telephone me-1"></i>Contact</a>
+    <a href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary"><i class="bi bi-person-plus me-1"></i>Registration</a>
   </div>
 </nav>
 

@@ -3,31 +3,31 @@
 {% block public_content %}
 
 <nav class="public-nav" aria-label="Main navigation">
-  <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center">
+  <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center text-decoration-none">
     <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
     <strong class="ms-2 text-primary">MediCore Hospital</strong>
   </a>
   <div class="links">
-    <a href="{{ url_for('public.about') }}">About</a>
-    <a href="{{ url_for('public.departments') }}">Departments</a>
-    <a href="{{ url_for('public.doctors') }}">Doctors</a>
-    <a href="{{ url_for('public.contact') }}">Contact</a>
-    <a href="{{ url_for('auth.login') }}">Login</a>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Registration</a>
+    <a href="{{ url_for('public.about') }}"><i class="bi bi-info-circle me-1"></i>About</a>
+    <a href="{{ url_for('public.departments') }}"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
+    <a href="{{ url_for('public.doctors') }}"><i class="bi bi-heart-pulse me-1"></i>Doctors</a>
+    <a href="{{ url_for('public.contact') }}"><i class="bi bi-telephone me-1"></i>Contact</a>
+    <a href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Registration</a>
   </div>
 </nav>
 
 <section class="studio-hero">
   <div class="container">
-    <p class="eyebrow">Kochi, Kerala &middot; Hospital &amp; outpatient care</p>
+    <p class="eyebrow"><i class="bi bi-geo-alt me-1"></i>Kochi, Kerala &middot; Hospital &amp; outpatient care</p>
     <h1 class="display-title">Partners in your <em>care</em> journey.</h1>
     <p class="hero-lead">
       MediCore brings together experienced doctors, clear appointments and accessible health records —
       so every step of your care feels considered, calm and connected.
     </p>
     <div class="d-flex flex-wrap gap-3 mt-4">
-      <a href="{{ url_for('auth.register') }}" class="btn btn-login" style="width:auto">Book an appointment</a>
-      <a href="{{ url_for('public.about') }}" class="btn btn-outline-light">About the hospital</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-login" style="width:auto"><i class="bi bi-calendar2-check me-2"></i>Book an appointment</a>
+      <a href="{{ url_for('public.about') }}" class="btn btn-outline-light"><i class="bi bi-building me-2"></i>About the hospital</a>
     </div>
     <div class="hero-image mt-5 reveal-image">
       <img src="{{ url_for('static', filename='images/hospital_entrance.png') }}" alt="MediCore Hospital entrance" class="img-fluid rounded tilt-image">
@@ -38,7 +38,7 @@
 <section class="section-block">
   <div class="container">
     <div class="section-rule">
-      <p class="eyebrow">Departments</p>
+      <p class="eyebrow"><i class="bi bi-diagram-3 me-1"></i>Departments</p>
       <h2 class="display-title display-title-sm">Care shaped around real needs.</h2>
     </div>
     <div class="work-grid">
@@ -46,11 +46,13 @@
       <article class="work-card">
         <div class="work-card-top">
           <span class="work-index">0{{ loop.index }}</span>
-          <span class="work-tag">Department</span>
+          <span class="work-tag">
+            <i class="bi bi-activity me-1"></i>Department
+          </span>
         </div>
         <h3>{{ d.name }}</h3>
         <p>{{ d.description }}</p>
-        <a href="{{ url_for('public.departments') }}" class="text-link">Explore department <i class="bi bi-arrow-right"></i></a>
+        <a href="{{ url_for('public.departments') }}" class="text-link">Explore department <i class="bi bi-arrow-right ms-1"></i></a>
       </article>
       {% endfor %}
     </div>
@@ -60,14 +62,14 @@
 <section class="section-block section-tan">
   <div class="container">
     <div class="section-rule">
-      <p class="eyebrow">Our doctors</p>
+      <p class="eyebrow"><i class="bi bi-people me-1"></i>Our doctors</p>
       <h2 class="display-title display-title-sm">The people behind the care.</h2>
     </div>
     <div class="logo-strip">
-      <span>Dr. Siddharth Menon</span>
-      <span>Dr. Ananya Kurian</span>
-      <span>Dr. Mathew Varghese</span>
-      <span>Dr. Fathima Beevi</span>
+      <span><i class="bi bi-person-badge me-2"></i>Dr. Siddharth Menon</span>
+      <span><i class="bi bi-person-badge me-2"></i>Dr. Ananya Kurian</span>
+      <span><i class="bi bi-person-badge me-2"></i>Dr. Mathew Varghese</span>
+      <span><i class="bi bi-person-badge me-2"></i>Dr. Fathima Beevi</span>
     </div>
     <div class="row g-4 align-items-center mt-4">
       <div class="col-lg-6">
@@ -77,7 +79,7 @@
         <p class="lead-text">
           Our specialists take time to listen, explain and involve you in decisions about your health.
         </p>
-        <a href="{{ url_for('public.doctors') }}" class="btn btn-outline-primary">Meet our doctors</a>
+        <a href="{{ url_for('public.doctors') }}" class="btn btn-outline-primary"><i class="bi bi-arrow-right-circle me-2"></i>Meet our doctors</a>
       </div>
     </div>
   </div>
@@ -86,23 +88,25 @@
 <section class="section-block">
   <div class="container">
     <div class="section-rule">
-      <p class="eyebrow">Patient voices</p>
+      <p class="eyebrow"><i class="bi bi-chat-quote me-1"></i>Patient voices</p>
       <h2 class="display-title display-title-sm">What our patients say.</h2>
     </div>
     <div class="quote-grid">
       <blockquote class="quote-card">
+        <i class="bi bi-quote fs-3 text-secondary d-block mb-2"></i>
         <p>&ldquo;The team explained everything clearly. I never felt rushed, and my follow-up was easy to book.&rdquo;</p>
         <footer><strong>Eldho P.</strong><span>Patient, Cardiology</span></footer>
       </blockquote>
       <blockquote class="quote-card">
+        <i class="bi bi-quote fs-3 text-secondary d-block mb-2"></i>
         <p>&ldquo;The pediatric team made my child feel comfortable. The whole visit was calm and well organised.&rdquo;</p>
         <footer><strong>Amina S.</strong><span>Parent, Pediatrics</span></footer>
       </blockquote>
     </div>
     <div class="metric-row">
-      <div><strong>{{ total_doctors or 4 }}</strong><span>Specialist doctors</span></div>
-      <div><strong>{{ total_depts or 4 }}</strong><span>Clinical departments</span></div>
-      <div><strong>{{ total_patients or 5 }}</strong><span>Registered patients</span></div>
+      <div><i class="bi bi-heart-pulse fs-4 text-primary"></i><strong>{{ total_doctors or 4 }}</strong><span>Specialist doctors</span></div>
+      <div><i class="bi bi-diagram-3 fs-4 text-primary"></i><strong>{{ total_depts or 4 }}</strong><span>Clinical departments</span></div>
+      <div><i class="bi bi-people fs-4 text-primary"></i><strong>{{ total_patients or 5 }}</strong><span>Registered patients</span></div>
     </div>
   </div>
 </section>
@@ -110,29 +114,29 @@
 <section class="section-block section-cream">
   <div class="container">
     <div class="section-rule">
-      <p class="eyebrow">Services</p>
+      <p class="eyebrow"><i class="bi bi-grid-1x2 me-1"></i>Services</p>
       <h2 class="display-title display-title-sm">One team, connected care.</h2>
     </div>
     <div class="service-list">
       <div class="service-row">
-        <span class="service-name">Cardiology</span>
+        <span class="service-name"><i class="bi bi-heart-pulse me-2 text-primary"></i>Cardiology</span>
         <p>Heart checks, ECG reviews and continuing cardiac care.</p>
-        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
+        <a href="{{ url_for('public.departments') }}" aria-label="Explore cardiology"><i class="bi bi-arrow-up-right"></i></a>
       </div>
       <div class="service-row">
-        <span class="service-name">Pediatrics</span>
+        <span class="service-name"><i class="bi bi-balloon-heart me-2 text-primary"></i>Pediatrics</span>
         <p>Child wellness, development reviews and newborn care.</p>
-        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
+        <a href="{{ url_for('public.departments') }}" aria-label="Explore pediatrics"><i class="bi bi-arrow-up-right"></i></a>
       </div>
       <div class="service-row">
-        <span class="service-name">Dermatology</span>
+        <span class="service-name"><i class="bi bi-droplet me-2 text-primary"></i>Dermatology</span>
         <p>Skin, hair and nail consultations with practical guidance.</p>
-        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
+        <a href="{{ url_for('public.departments') }}" aria-label="Explore dermatology"><i class="bi bi-arrow-up-right"></i></a>
       </div>
       <div class="service-row">
-        <span class="service-name">General Medicine</span>
+        <span class="service-name"><i class="bi bi-stethoscope me-2 text-primary"></i>General Medicine</span>
         <p>Primary adult healthcare and preventive checkups.</p>
-        <a href="{{ url_for('public.departments') }}"><i class="bi bi-arrow-up-right"></i></a>
+        <a href="{{ url_for('public.departments') }}" aria-label="Explore general medicine"><i class="bi bi-arrow-up-right"></i></a>
       </div>
     </div>
   </div>
@@ -141,22 +145,22 @@
 <section class="section-block">
   <div class="container">
     <div class="section-rule">
-      <p class="eyebrow">Health notes</p>
+      <p class="eyebrow"><i class="bi bi-journal-text me-1"></i>Health notes</p>
       <h2 class="display-title display-title-sm">Useful reading from our team.</h2>
     </div>
     <div class="journal-grid">
       <article class="journal-card">
-        <span class="work-tag">Cardiology</span>
+        <span class="work-tag"><i class="bi bi-heart-pulse me-1"></i>Cardiology</span>
         <h3>Understanding your ECG</h3>
         <p>A short guide to what a routine heart test can tell you.</p>
       </article>
       <article class="journal-card">
-        <span class="work-tag">Pediatrics</span>
+        <span class="work-tag"><i class="bi bi-balloon-heart me-1"></i>Pediatrics</span>
         <h3>Your child's first checkup</h3>
         <p>What to expect and how to prepare for a calm visit.</p>
       </article>
       <article class="journal-card">
-        <span class="work-tag">General</span>
+        <span class="work-tag"><i class="bi bi-shield-check me-1"></i>General</span>
         <h3>Preventive health habits</h3>
         <p>Small everyday steps that support long-term wellbeing.</p>
       </article>
@@ -167,24 +171,24 @@
 <section class="cta-panel">
   <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
-      <p class="eyebrow mb-1">Ready when you are</p>
+      <p class="eyebrow mb-1"><i class="bi bi-stars me-1"></i>Ready when you are</p>
       <h2 class="display-title display-title-sm mb-0">Let's take the next step together.</h2>
     </div>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-login" style="width:auto">Book an appointment</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-login" style="width:auto"><i class="bi bi-calendar2-plus me-2"></i>Book an appointment</a>
   </div>
 </section>
 
 <footer class="footer">
   <div class="container d-flex flex-wrap justify-content-between gap-3">
     <div>
-      <p class="mb-1 fw-semibold">MediCore Hospital</p>
-      <p class="mb-0">Kochi, Kerala, India &middot; &copy; 2026 MediCore Healthcare Systems</p>
+      <p class="mb-1 fw-semibold"><i class="bi bi-hospital me-2"></i>MediCore Hospital</p>
+      <p class="mb-0"><i class="bi bi-geo-alt me-1"></i>Kochi, Kerala, India &middot; &copy; 2026 MediCore Healthcare Systems</p>
     </div>
     <div class="footer-links">
-      <a href="{{ url_for('public.about') }}">About</a>
-      <a href="{{ url_for('public.contact') }}">Contact</a>
-      <a href="{{ url_for('auth.login') }}">Login</a>
-      <a href="{{ url_for('auth.register') }}">Registration</a>
+      <a href="{{ url_for('public.about') }}"><i class="bi bi-info-circle me-1"></i>About</a>
+      <a href="{{ url_for('public.contact') }}"><i class="bi bi-envelope me-1"></i>Contact</a>
+      <a href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+      <a href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus me-1"></i>Registration</a>
     </div>
   </div>
 </footer>
