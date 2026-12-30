@@ -2,10 +2,17 @@
 {% block title %}Not Authorized — MediCore{% endblock %}
 {% block public_content %}
 <div class="auth-wrap">
-  <div class="auth-card text-center">
-    <h1 class="h4">Access denied</h1>
-    <p class="text-muted">{{ detail }}</p>
-    <a href="{{ url_for('auth.login') }}" class="btn btn-primary mt-2">Return to sign in</a>
+  <div class="auth-card" style="max-width:400px; margin:0 auto;">
+    <div class="brand mb-1 text-center">
+      <a href="{{ url_for('public.landing') }}">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
+      </a>
+    </div>
+    <h1 class="text-center">Access denied</h1>
+    <p class="text-muted text-center">{{ detail }}</p>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary mt-2 w-100">
+      <i class="bi bi-box-arrow-in-right me-2"></i>Return to sign in
+    </a>
   </div>
 </div>
 {% endblock %}

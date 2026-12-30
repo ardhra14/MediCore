@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Settings &amp; Account — MediCore{% endblock %}
 {% block page_title %}Account &amp; System Settings{% endblock %}
-
 {% block content %}
 <div class="row g-4">
   <div class="col-lg-7">
@@ -9,18 +8,18 @@
     <div class="card-surface mb-4">
       <div class="card-header-flex">
         <h6 class="card-header-title"><i class="bi bi-person-gear text-teal"></i> Personal Profile</h6>
-        <span class="role-pill role-{{ user.role }}">{{ user.role }}</span>
+        <span class="role-pill role-{{ current_user.role }}">{{ current_user.role }}</span>
       </div>
       <form method="post" action="{{ url_for('settings.update_profile') }}">
         {% include "_csrf.html" %}
         <div class="row g-3 mb-3">
           <div class="col-md-6">
             <label class="form-label">Full Name</label>
-            <input class="form-control" name="full_name" value="{{ user.full_name }}" required>
+            <input class="form-control" name="full_name" value="{{ current_user.full_name }}" required>
           </div>
           <div class="col-md-6">
             <label class="form-label">Email Address</label>
-            <input class="form-control bg-light" value="{{ user.email }}" readonly>
+            <input class="form-control bg-light" value="{{ current_user.email }}" readonly>
             <div class="form-text">System login ID managed by administrator.</div>
           </div>
         </div>
@@ -44,7 +43,7 @@
         {% endif %}
 
         <div class="d-flex justify-content-end">
-          <button class="btn-primary-brand" type="submit">
+          <button class="btn btn-primary" type="submit">
             <i class="bi bi-check-lg"></i> Update Profile Details
           </button>
         </div>
@@ -74,13 +73,51 @@
           </div>
         </div>
         <div class="d-flex justify-content-end">
-          <button class="btn-primary-brand" type="submit">
+          <button class="btn btn-primary" type="submit">
             <i class="bi bi-key"></i> Change Password
           </button>
         </div>
       </form>
     </div>
 
+    <!-- Two-Factor Authentication (2FA) Card -->
+    <div class="card-surface">
+      <div class="card-header-flex">
+        <h6 class="card-header-title"><i class="bi bi-phone text-teal"></i> Two-Factor Authentication (2FA)</h6>
+        {% if current_user.two_factor_enabled %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+        {% else %}
+          <span class="badge bg-secondary-subtle text-secondary border">Disabled</span>
+        {% endif %}
+      </div>
+      <p class="small text-muted mb-3">
+        Strengthen your account security by requiring a 6-digit one-time verification code (OTP) at each login.
+      </p>
+      <div class="d-flex justify-content-between align-items-center p-3 rounded border" style="background: var(--ivory);">
+        <div>
+          <div class="fw-semibold text-dark small">OTP Security Verification</div>
+          <div class="text-muted" style="font-size: 0.78rem;">
+            {% if current_user.two_factor_enabled %}
+              Two-factor challenge is currently enforced on sign in.
+            {% else %}
+              Standard password-only authentication is currently active.
+            {% endif %}
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('settings.toggle_2fa') }}">
+          {% include "_csrf.html" %}
+          {% if current_user.two_factor_enabled %}
+            <button class="btn btn-sm btn-outline-danger" type="submit">
+              <i class="bi bi-shield-x"></i> Disable 2FA
+            </button>
+          {% else %}
+            <button class="btn btn-sm btn-success text-white" type="submit">
+              <i class="bi bi-shield-check"></i> Enable 2FA
+            </button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
   </div>
 
   <div class="col-lg-5">
@@ -118,7 +155,7 @@
       </div>
     </div>
 
-    <!-- Facility & Lab Information -->
+    <!-- Hospital Instance Info -->
     <div class="card-surface">
       <div class="card-header-flex">
         <h6 class="card-header-title"><i class="bi bi-hospital text-teal"></i> Hospital Instance Info</h6>
@@ -139,7 +176,7 @@
         <li class="list-group-item px-0 py-2 d-flex justify-content-between">
           <span class="text-muted">Training Mode:</span>
           {% if vulnerabilities_enabled %}
-          <span class="badge bg-warning-subtle text-warning border">Local training (vulnerabilities enabled)</span>
+          <span class="badge bg-warning-subtle text-warning border">Local training</span>
           {% else %}
           <span class="badge bg-secondary-subtle text-secondary">Secure mode</span>
           {% endif %}

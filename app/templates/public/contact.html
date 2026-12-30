@@ -1,98 +1,79 @@
 {% extends "base.html" %}
-{% block title %}Contact Us — MediCore Healthcare Systems{% endblock %}
+{% block title %}Contact Us — MediCore Hospital{% endblock %}
 {% block public_content %}
-<nav class="public-nav">
-  <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center">
+<nav class="public-nav" aria-label="Main navigation">
+  <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center text-decoration-none">
     <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
+    <strong class="ms-2" style="font-family:'Playfair Display',serif;color:var(--navy);font-size:1.3rem">MediCore Hospital</strong>
   </a>
   <div class="links">
     <a href="{{ url_for('public.about') }}"><i class="bi bi-info-circle me-1"></i>About</a>
     <a href="{{ url_for('public.departments') }}"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
     <a href="{{ url_for('public.doctors') }}"><i class="bi bi-heart-pulse me-1"></i>Doctors</a>
-    <a href="{{ url_for('public.contact') }}" class="fw-bold text-teal"><i class="bi bi-telephone me-1"></i>Contact</a>
+    <a href="{{ url_for('public.contact') }}" class="fw-bold"><i class="bi bi-telephone me-1"></i>Contact</a>
     <a href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary"><i class="bi bi-person-plus me-1"></i>Registration</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Registration</a>
   </div>
 </nav>
 
-<section class="section-pad" style="max-width: 920px;">
-  <div class="row g-4">
-    <div class="col-lg-5">
-      <span class="text-teal fw-bold small text-uppercase">Direct Inquiries</span>
-      <h2 class="fw-bold text-dark mt-1">Get in Touch</h2>
-      <p class="text-muted" style="line-height: 1.6;">
-        Have a question about appointments, departments or your visit? Reach out to our team in Kochi, Kerala.
-      </p>
+<section class="directory-banner">
+  <div class="container">
+    <p class="eyebrow" style="color:var(--gold)"><i class="bi bi-envelope me-1"></i>Direct inquiries</p>
+    <h1 class="display-title">Get in touch.</h1>
+    <p>Have a question about appointments, departments or your visit? Reach out to our team in Kochi, Kerala.</p>
+  </div>
+</section>
 
-      <div class="mt-4">
-        <div class="d-flex align-items-start gap-3 mb-3">
-          <div class="stat-icon icon-teal"><i class="bi bi-geo-alt"></i></div>
-          <div>
-            <div class="fw-semibold text-dark">Clinical Headquarters</div>
-            <div class="small text-muted">14/280 Panampilly Nagar, Kochi, Kerala 682036, India</div>
+<section class="section-block">
+  <div class="container" style="max-width:1040px">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="mt-2">
+          <div class="d-flex align-items-start gap-3 mb-4">
+            <div class="stat-icon"><i class="bi bi-geo-alt"></i></div>
+            <div><div class="fw-semibold" style="color:var(--navy)">Clinical Headquarters</div><div class="small text-muted">14/280 Panampilly Nagar, Kochi, Kerala 682036, India</div></div>
           </div>
-        </div>
-
-        <div class="d-flex align-items-start gap-3 mb-3">
-          <div class="stat-icon icon-blue"><i class="bi bi-telephone"></i></div>
-          <div>
-            <div class="fw-semibold text-dark">Phone Helpdesk</div>
-            <div class="small text-muted">+91 484 231 0455</div>
+          <div class="d-flex align-items-start gap-3 mb-4">
+            <div class="stat-icon"><i class="bi bi-telephone"></i></div>
+            <div><div class="fw-semibold" style="color:var(--navy)">Phone Helpdesk</div><div class="small text-muted">+91 484 231 0455</div></div>
           </div>
-        </div>
-
-        <div class="d-flex align-items-start gap-3 mb-3">
-          <div class="stat-icon icon-emerald"><i class="bi bi-envelope"></i></div>
-          <div>
-            <div class="fw-semibold text-dark">Electronic Mail</div>
-            <div class="small text-muted">support@medicore.test &bull; info@medicore.test</div>
+          <div class="d-flex align-items-start gap-3 mb-4">
+            <div class="stat-icon"><i class="bi bi-envelope"></i></div>
+            <div><div class="fw-semibold" style="color:var(--navy)">Electronic Mail</div><div class="small text-muted">support@medicore.test &bull; info@medicore.test</div></div>
           </div>
-        </div>
-
-        <div class="d-flex align-items-start gap-3">
-          <div class="stat-icon icon-amber"><i class="bi bi-clock"></i></div>
-          <div>
-            <div class="fw-semibold text-dark">Administration Hours</div>
-            <div class="small text-muted">Monday &ndash; Saturday: 08:30 &ndash; 18:00 IST</div>
+          <div class="d-flex align-items-start gap-3">
+            <div class="stat-icon"><i class="bi bi-clock"></i></div>
+            <div><div class="fw-semibold" style="color:var(--navy)">Administration Hours</div><div class="small text-muted">Monday &ndash; Saturday: 08:30 &ndash; 18:00 IST</div></div>
           </div>
         </div>
       </div>
-    </div>
-
-    <div class="col-lg-7">
-      <div class="card-surface">
-        <h5 class="fw-bold text-dark mb-1">Send a Message</h5>
-        <p class="text-muted small mb-4">Our clinical coordinators will review your note and respond promptly.</p>
-
-        <form method="post">
-          {% include "_csrf.html" %}
-          <div class="mb-3">
-            <label class="form-label">Full Name <span class="text-danger">*</span></label>
-            <input class="form-control" name="name" value="{{ name or '' }}" required placeholder="e.g. Eldho Paulose">
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label">Email Address <span class="text-danger">*</span></label>
-            <input class="form-control" type="email" name="email" value="{{ email or '' }}" required
-              placeholder="name@domain.com">
-          </div>
-
-          <div class="mb-4">
-            <label class="form-label">Message / Inquiry Details <span class="text-danger">*</span></label>
-            <textarea class="form-control" name="message" rows="4" required
-              placeholder="Describe your inquiry, appointment question, or feedback...">{{ message or '' }}</textarea>
-          </div>
-
-          <button class="btn-primary-brand w-100 py-2" type="submit">
-            <i class="bi bi-send"></i> Submit Message
-          </button>
-        </form>
+      <div class="col-lg-7">
+        <div class="card-surface">
+          <h5 class="mb-1" style="color:var(--navy)">Send a Message</h5>
+          <p class="text-muted small mb-4">Our clinical coordinators will review your note and respond promptly.</p>
+          <form method="post">
+            {% include "_csrf.html" %}
+            <div class="mb-3">
+              <label class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input class="form-control" name="name" value="{{ name or '' }}" required placeholder="e.g. Eldho Paulose">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email Address <span class="text-danger">*</span></label>
+              <input class="form-control" type="email" name="email" value="{{ email or '' }}" required placeholder="name@domain.com">
+            </div>
+            <div class="mb-4">
+              <label class="form-label">Message / Inquiry Details <span class="text-danger">*</span></label>
+              <textarea class="form-control" name="message" rows="4" required placeholder="Describe your inquiry, appointment question, or feedback...">{{ message or '' }}</textarea>
+            </div>
+            <button class="btn btn-login w-100" type="submit"><i class="bi bi-send me-2"></i>Submit Message</button>
+          </form>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<footer class="site-footer">
+<footer class="footer">
   &copy; 2026 MediCore Healthcare Systems. Fictional sample patient records.
 </footer>
 {% endblock %}

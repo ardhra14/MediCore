@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}New Appointment — MediCore{% endblock %}
+{% block page_title %}Book Appointment{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card-surface">
+      <div class="card-header-flex">
+        <h6 class="card-header-title"><i class="bi bi-calendar2-plus text-teal"></i>Book New Appointment</h6>
+      </div>
+      <form method="post">
+        {% include "_csrf.html" %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Patient</label>
+            <select class="form-select" name="patient_id" required>
+              <option value="">Select patient</option>
+              {% for p in patients %}
+              <option value="{{ p.id }}">{{ p.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Doctor</label>
+            <select class="form-select" name="doctor_id" required>
+              <option value="">Select doctor</option>
+              {% for d in doctors %}
+              <option value="{{ d.id }}">{{ d.full_name }} — {{ d.specialty or 'General' }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Department</label>
+            <select class="form-select" name="department_id">
+              <option value="">Select department</option>
+              {% for d in departments %}
+              <option value="{{ d.id }}">{{ d.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Scheduled At</label>
+            <input class="form-control" type="datetime-local" name="scheduled_at" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Reason</label>
+            <textarea class="form-control" name="reason" rows="3" placeholder="Reason for appointment..."></textarea>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end mt-4">
+          <button class="btn btn-primary" type="submit">
+            <i class="bi bi-calendar2-check me-2"></i>Book Appointment
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

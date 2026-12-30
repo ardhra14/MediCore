@@ -1,77 +1,65 @@
 {% extends "base.html" %}
 {% block title %}About — MediCore Hospital{% endblock %}
 {% block public_content %}
-<nav class="public-nav">
-  <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center">
+<nav class="public-nav" aria-label="Main navigation">
+  <a href="{{ url_for('public.landing') }}" class="d-flex align-items-center text-decoration-none">
     <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
-    <strong class="ms-2 text-primary">MediCore Hospital</strong>
+    <strong class="ms-2" style="font-family:'Playfair Display',serif;color:var(--navy);font-size:1.3rem">MediCore Hospital</strong>
   </a>
   <div class="links">
-    <a href="{{ url_for('public.about') }}" class="fw-bold text-teal"><i class="bi bi-info-circle me-1"></i>About</a>
+    <a href="{{ url_for('public.about') }}" class="fw-bold"><i class="bi bi-info-circle me-1"></i>About</a>
     <a href="{{ url_for('public.departments') }}"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
     <a href="{{ url_for('public.doctors') }}"><i class="bi bi-heart-pulse me-1"></i>Doctors</a>
     <a href="{{ url_for('public.contact') }}"><i class="bi bi-telephone me-1"></i>Contact</a>
     <a href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary"><i class="bi bi-person-plus me-1"></i>Registration</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Registration</a>
   </div>
 </nav>
 
-<section class="section-pad" style="max-width: 900px;">
-  <div class="mb-4">
-    <span class="text-teal fw-bold small text-uppercase">About the Hospital</span>
-    <h1 class="fw-bold mt-1" style="color:var(--forest)">MediCore Hospital, Kochi</h1>
-    <p class="text-muted" style="font-size:1.1rem;line-height:1.7;">
-      MediCore is a small multi-speciality hospital in Kochi, Kerala. We focus on clear, dependable care for our patients and families, with straightforward appointments and easy access to health records.
-    </p>
+<section class="directory-banner">
+  <div class="container">
+    <p class="eyebrow" style="color:var(--gold)"><i class="bi bi-hospital me-1"></i>About the hospital</p>
+    <h1 class="display-title">A considered approach to private care.</h1>
+    <p>MediCore is a small multi-speciality hospital in Kochi, Kerala. We focus on clear, dependable care for patients and families, with straightforward appointments and easy access to health records.</p>
   </div>
+</section>
 
-  <div class="card-surface mb-4">
-    <h5 class="fw-bold mb-3" style="color:var(--forest)"><i class="bi bi-heart-pulse text-teal"></i> Our Approach</h5>
-    <div class="row g-3">
-      <div class="col-md-6">
-        <h6 class="fw-semibold">Personal Attention</h6>
-        <p class="text-muted small">Consultations with doctors who take time to explain diagnosis and treatment.</p>
-      </div>
-      <div class="col-md-6">
-        <h6 class="fw-semibold">Patient Records</h6>
-        <p class="text-muted small">A simple online portal where patients can view prescriptions and visit history.</p>
-      </div>
-      <div class="col-md-6">
-        <h6 class="fw-semibold">Appointments</h6>
-        <p class="text-muted small">Easy scheduling and clear status updates for every consultation.</p>
-      </div>
-      <div class="col-md-6">
-        <h6 class="fw-semibold">Local Care</h6>
-        <p class="text-muted small">Serving families across Kochi and neighbouring districts in Kerala.</p>
-      </div>
+<section class="section-block">
+  <div class="container" style="max-width:960px">
+    <div class="section-rule">
+      <p class="eyebrow"><i class="bi bi-stars me-1"></i>Our approach</p>
+      <h2 class="display-title display-title-sm">Personal attention, without the noise.</h2>
     </div>
-  </div>
+    <div class="row g-4">
+      <div class="col-md-6"><div class="card-surface h-100"><h5><i class="bi bi-person-check me-2" style="color:var(--teal)"></i>Personal Attention</h5><p class="text-muted mb-0">Consultations with doctors who take time to explain diagnosis and treatment.</p></div></div>
+      <div class="col-md-6"><div class="card-surface h-100"><h5><i class="bi bi-file-earmark-medical me-2" style="color:var(--teal)"></i>Patient Records</h5><p class="text-muted mb-0">A simple online portal where patients can view prescriptions and visit history.</p></div></div>
+      <div class="col-md-6"><div class="card-surface h-100"><h5><i class="bi bi-calendar2-check me-2" style="color:var(--teal)"></i>Appointments</h5><p class="text-muted mb-0">Easy scheduling and clear status updates for every consultation.</p></div></div>
+      <div class="col-md-6"><div class="card-surface h-100"><h5><i class="bi bi-geo-alt me-2" style="color:var(--teal)"></i>Local Care</h5><p class="text-muted mb-0">Serving families across Kochi and neighbouring districts in Kerala.</p></div></div>
+    </div>
 
-  <div class="card-surface mb-4">
-    <h5 class="fw-bold mb-3" style="color:var(--forest)"><i class="bi bi-diagram-3 text-teal"></i> Clinical Divisions</h5>
-    <div class="row g-2">
+    <div class="section-rule mt-5">
+      <p class="eyebrow"><i class="bi bi-diagram-3 me-1"></i>Clinical divisions</p>
+      <h2 class="display-title display-title-sm">Active departments</h2>
+    </div>
+    <div class="row g-3">
       {% for dep in departments %}
       <div class="col-md-6">
-        <div class="p-2 border rounded bg-white">
-          <div class="fw-semibold">{{ dep.name }}</div>
+        <div class="p-3 border rounded" style="background:var(--white);border-color:var(--border)!important">
+          <div class="fw-semibold" style="color:var(--navy)"><i class="bi bi-activity me-2" style="color:var(--teal)"></i>{{ dep.name }}</div>
           <div class="small text-muted">{{ dep.description }}</div>
         </div>
       </div>
       {% endfor %}
     </div>
-  </div>
 
-  <div class="d-flex gap-3 align-items-center flex-wrap">
-    <a href="{{ url_for('auth.login') }}" class="btn btn-login" style="width:auto">
-      <i class="bi bi-box-arrow-in-right"></i> Sign In
-    </a>
-    <a href="{{ url_for('public.contact') }}" class="btn btn-secondary-brand">
-      <i class="bi bi-envelope"></i> Contact Us
-    </a>
+    <div class="d-flex gap-3 align-items-center flex-wrap mt-5">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-login" style="width:auto"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</a>
+      <a href="{{ url_for('public.contact') }}" class="btn btn-outline-primary"><i class="bi bi-envelope me-2"></i>Contact Us</a>
+    </div>
   </div>
 </section>
 
-<footer class="site-footer text-center">
+<footer class="footer text-center">
   &copy; 2026 MediCore Hospital. All patient records shown are fictional.
 </footer>
 {% endblock %}

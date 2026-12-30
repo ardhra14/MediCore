@@ -1,20 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Administrative Console — MediCore{% endblock %}
-{% block public_content %}
-<div class="container py-5">
+{% block page_title %}Administrative Console{% endblock %}
+{% block content %}
+<div class="container py-4">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
       <h1 class="section-title mb-0">Administrative Console</h1>
-      <p class="text-muted mb-0">Hospital overview and management shortcuts.</p>
+      <p class="text-muted mb-0">Hospital oversight and management shortcuts.</p>
     </div>
-    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary">Sign out</a>
+    <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-primary">
+      <i class="bi bi-box-arrow-left me-2"></i>Sign out
+    </a>
   </div>
 
   <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">Patients</div><div class="stat-value">{{ stats.patients }}</div></div></div>
     <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">Doctors</div><div class="stat-value">{{ stats.doctors }}</div></div></div>
     <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">Appointments</div><div class="stat-value">{{ stats.appointments }}</div></div></div>
-    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">Medical records</div><div class="stat-value">{{ stats.records }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">Medical Records</div><div class="stat-value">{{ stats.records }}</div></div></div>
   </div>
 
   <div class="card-surface">
@@ -24,6 +27,8 @@
       <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-outline-primary">Appointments</a>
       <a href="{{ url_for('doctors.list_doctors') }}" class="btn btn-outline-primary">Doctors</a>
       <a href="{{ url_for('reports.index') }}" class="btn btn-outline-primary">Reports</a>
+      <a href="{{ url_for('staff.list_staff') }}" class="btn btn-outline-primary">Staff</a>
+      <a href="{{ url_for('billing.list_invoices') }}" class="btn btn-outline-primary">Billing</a>
     </div>
   </div>
 </div>

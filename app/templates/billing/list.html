@@ -1,33 +1,59 @@
 {% extends "base.html" %}
-{% block title %}Invoices — MediCore{% endblock %}
+{% block title %}Billing — MediCore{% endblock %}
 {% block page_title %}Billing &amp; Invoices{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <div>
-    <h5 class="mb-0">Patient Invoices</h5>
-    <div class="text-muted small">Persisted billing records from the database.</div>
+<div class="row g-4">
+  <div class="col-lg-9">
+    <h2 class="section-title">Patient Billing</h2>
+    <p class="text-muted mb-0">Itemized invoices and payment status.</p>
   </div>
-  <a href="{{ url_for('billing.new_invoice') }}" class="btn btn-primary-brand btn-sm"><i class="bi bi-plus-lg"></i> New Invoice</a>
+  <div class="col-lg-3 d-flex justify-content-end align-items-center">
+    {% if current_user.role in ['admin', 'receptionist'] %}
+    <a href="{{ url_for('billing.new_invoice') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg me-2"></i>New Invoice
+    </a>
+    {% endif %}
+  </div>
 </div>
-<div class="card-surface">
-  <div class="table-responsive-clean">
-    <table class="table-clean">
-      <thead><tr><th>Invoice</th><th>Patient</th><th>Amount</th><th>Status</th><th>Issued</th><th></th></tr></thead>
-      <tbody>
-      {% for invoice in invoices %}
-        <tr>
-          <td>#{{ invoice.id }}</td>
-          <td class="table-cell-title">{{ invoice.patient_name }}</td>
-          <td>Rs. {{ "{:,.2f}".format(invoice.amount) }}</td>
-          <td><span class="badge-status badge-{{ 'confirmed' if invoice.status == 'paid' else 'pending' }}">{{ invoice.status }}</span></td>
-          <td class="small text-muted">{{ invoice.issued_at[:16] }}</td>
-          <td><a href="{{ url_for('billing.view_invoice', invoice_id=invoice.id) }}" class="btn-action-icon" title="View Invoice"><i class="bi bi-receipt"></i></a></td>
-        </tr>
-      {% else %}
-        <tr><td colspan="6" class="text-center text-muted py-3">No invoices recorded.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
+
+<div class="table-responsive-clean">
+  <table class="table-clean">
+    <thead>
+      <tr>
+        <th>Patient</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Issued</th>
+        <th>Paid</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for b in invoices %}
+      <tr>
+        <td class="table-cell-title">{{ b.patient_name }}</td>
+        <td>₹{{ "%.2f"|format(b.amount) }}</td>
+        <td><span class="badge-status badge-{{ b.status }}">{{ b.status }}</span></td>
+        <td class="small text-muted">{{ b.issued_at[:10] if b.issued_at else "&mdash;" }}</td>
+        <td class="small text-muted">{{ b.paid_at[:10] if b.paid_at else "&mdash;" }}</td>
+        <td>
+          <a href="{{ url_for('billing.view_invoice', invoice_id=b.id) }}" class="btn-action-icon" title="View">
+            <i class="bi bi-receipt"></i>
+          </a>
+          {% if b.status == 'unpaid' and current_user.role in ['admin', 'receptionist'] %}
+          <form method="post" action="{{ url_for('billing.mark_paid', invoice_id=b.id) }}" class="d-inline" onsubmit="return confirm('Mark as paid?');">
+            {% include "_csrf.html" %}
+            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" title="Mark Paid">
+              <i class="bi bi-check2-circle"></i>
+            </button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-muted text-center py-3">No invoices found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endblock %}

@@ -1,52 +1,63 @@
 {% extends "base.html" %}
-{% block title %}Registration — MediCore{% endblock %}
+{% block title %}Registration — MediCore Hospital{% endblock %}
 {% block public_content %}
 <div class="auth-wrap">
-  <div class="auth-card">
-    <div class="brand">
-      <a href="{{ url_for('public.landing') }}">
-        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="34">
-      </a>
+  <div class="auth-shell">
+    <div class="auth-visual">
+      <img src="{{ url_for('static', filename='images/clinic_consultation.png') }}" alt="MediCore healthcare team" aria-hidden="true">
+      <div class="auth-visual-content">
+        <p class="eyebrow" style="color:var(--gold)"><i class="bi bi-person-plus me-1"></i>Create your account</p>
+        <h2>Join MediCore</h2>
+        <p>Book appointments, view prescriptions and access your health records after a short email verification.</p>
+      </div>
     </div>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="brand mb-1">
+          <a href="{{ url_for('public.landing') }}">
+            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediCore" height="32">
+          </a>
+        </div>
+        <h1>Registration</h1>
+        <p class="auth-subtext">Create an online account to manage appointments and records.</p>
 
-    <h1>Registration</h1>
-    <p class="auth-subtext">Create an online account to manage appointments and records. You'll verify your email with a one-time code before signing in.</p>
+        <form method="post">
+          {% include "_csrf.html" %}
+          <div class="mb-3">
+            <label class="form-label">Full Legal Name <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text bg-white text-muted"><i class="bi bi-person me-1"></i></span>
+              <input class="form-control" name="full_name" required placeholder="e.g. Eldho Paulose">
+            </div>
+          </div>
 
-    <form method="post">
-      {% include "_csrf.html" %}
-      <div class="mb-3">
-        <label class="form-label">Full Legal Name <span class="text-danger">*</span></label>
-        <div class="input-group">
-          <span class="input-group-text bg-white text-muted"><i class="bi bi-person"></i></span>
-          <input class="form-control" name="full_name" required placeholder="e.g. Eldho Paulose">
+          <div class="mb-3">
+            <label class="form-label">Email Address <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text bg-white text-muted"><i class="bi bi-envelope me-1"></i></span>
+              <input class="form-control" type="email" name="email" required placeholder="name@domain.com">
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Choose Password <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text bg-white text-muted"><i class="bi bi-lock me-1"></i></span>
+              <input class="form-control" type="password" name="password" minlength="8" required placeholder="At least 8 characters">
+            </div>
+            <div class="form-text">Must be at least 8 characters long.</div>
+          </div>
+
+          <button class="btn btn-login w-100" type="submit">
+            <i class="bi bi-person-check me-2"></i>Create Account &amp; Send Code
+          </button>
+        </form>
+
+        <div class="text-center text-muted small pt-3 border-top">
+          <span>Already have a MediCore account?</span>
+          <a href="{{ url_for('auth.login') }}" class="fw-medium text-teal text-decoration-none ms-1">Sign in here</a>
         </div>
       </div>
-
-      <div class="mb-3">
-        <label class="form-label">Email Address <span class="text-danger">*</span></label>
-        <div class="input-group">
-          <span class="input-group-text bg-white text-muted"><i class="bi bi-envelope"></i></span>
-          <input class="form-control" type="email" name="email" required placeholder="name@domain.com">
-        </div>
-      </div>
-
-      <div class="mb-4">
-        <label class="form-label">Choose Password <span class="text-danger">*</span></label>
-        <div class="input-group">
-          <span class="input-group-text bg-white text-muted"><i class="bi bi-lock"></i></span>
-          <input class="form-control" type="password" name="password" minlength="8" required placeholder="At least 8 characters">
-        </div>
-        <div class="form-text">Must be at least 8 characters long.</div>
-      </div>
-
-      <button class="btn-primary-brand w-100 py-2 mb-3" type="submit">
-        <i class="bi bi-person-check"></i> Create Account &amp; Send Code
-      </button>
-    </form>
-
-    <div class="text-center text-muted small pt-2 border-top">
-      <span>Already have a MediCore account?</span>
-      <a href="{{ url_for('auth.login') }}" class="fw-medium text-teal ms-1">Sign in here</a>
     </div>
   </div>
 </div>
